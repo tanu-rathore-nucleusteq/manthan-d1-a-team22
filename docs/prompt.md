@@ -1,10 +1,10 @@
 # ReturnRight prompt library
 
-These are the prompts that built ReturnRight, the Track A returns and refunds portal, in the order they were used. Each one shows the prompt as given to Claude Code and what it produced in this repository.
+These are the prompts that built and planned ReturnRight, the Track A returns and refunds portal, in the order they were used. Each one shows the prompt as given to Claude Code and what it produced in this repository.
 
 ## How to read this file
 
-- **Scope.** Only prompts that designed, built, verified or deployed the application. Environment setup, git, commit and push prompts are left out. The raw history of every prompt, unedited, is in [PROMPTS.md](PROMPTS.md).
+- **Scope.** Only prompts that designed, built, verified, deployed or planned the application. Environment setup, git, commit and push prompts are left out. The raw history of every prompt, unedited, is in [PROMPTS.md](PROMPTS.md).
 - **Wording.** Prompts are edited for clarity and structure. Their intent, scope and constraints are as they were sent.
 - **Shape.** Each prompt states the role, the context Claude should read first, the task, the constraints and what "done" means. Claude worked plan-first: it read the context files, stated a plan, built in small verified steps and ran the tests before reporting.
 - **Standing context.** Every prompt ran with [CLAUDE.md](../CLAUDE.md) loaded: stack, layer rules, domain rules, team decisions and engineering standards. The source of truth, in order, was `db/schema_v2.sql`, then `docs/api-plan.md`, then `CLAUDE.md`, then `docs/implementation-plan.md`.
@@ -17,19 +17,21 @@ These are the prompts that built ReturnRight, the Track A returns and refunds po
 | 1 | Architecture | [Backend foundation](#1-backend-foundation) | FastAPI package layout |
 | 2 | Architecture | [API contract and data access](#2-api-contract-and-data-access) | 27 endpoint stubs, models, PostgreSQL connection |
 | 3 | Architecture | [API reference](#3-api-reference) | `docs/api.md`, `docs/openapi.json` |
-| 4 | Architecture | [Database design review](#4-database-design-review) | Findings against the use case |
-| 5 | Architecture | [Corrected schema and local database](#5-corrected-schema-and-local-database) | `db/schema_v2.sql`, `docker-compose.yml` |
-| 6 | Architecture | [Plan coverage review](#6-plan-coverage-review) | Must-fix and optional changes |
-| 7 | Architecture | [Implementation plan](#7-implementation-plan) | `docs/implementation-plan.md` |
-| 8 | Architecture | [Frontend API guide](#8-frontend-api-guide) | `docs/frontend-api-guide.md` |
-| 9 | Architecture | [Idempotency decision and low-level design](#9-idempotency-decision-and-low-level-design) | `docs/adr/`, `docs/lld.md` |
-| 10 | Development | [Backend phase 1: every flow end to end](#10-backend-phase-1-every-flow-end-to-end) | Returns, warehouse, refunds, finance, gateway, seed |
-| 11 | Development | [Backend phase 2: manager screens and operations](#11-backend-phase-2-manager-screens-and-operations) | Dashboard, audit, errors, Compose, CI, load test |
-| 12 | Testing | [Feature audit and bug fixing](#12-feature-audit-and-bug-fixing) | 39 live checks, 6 bugs fixed |
-| 13 | Deployment | [Authentication check and containerised run](#13-authentication-check-and-containerised-run) | JWT verified, all images running |
-| 14 | Deployment | [One-command start with sample data](#14-one-command-start-with-sample-data) | `scripts/start.ps1`, `scripts/start.sh` |
-| 15 | Architecture | [Registration analysis](#15-registration-analysis) | Decision: no self sign-up |
-| 16 | Development | [Staff account management](#16-staff-account-management) | Staff API, Team page, tests |
+| 4 | Architecture | [Open design decisions](#4-open-design-decisions) | Per-item reasons and photos |
+| 5 | Architecture | [Database design review](#5-database-design-review) | Findings against the use case |
+| 6 | Architecture | [Corrected schema and local database](#6-corrected-schema-and-local-database) | `db/schema_v2.sql`, `docker-compose.yml` |
+| 7 | Architecture | [Plan coverage review](#7-plan-coverage-review) | Must-fix and optional changes |
+| 8 | Architecture | [Implementation plan](#8-implementation-plan) | `docs/implementation-plan.md` |
+| 9 | Architecture | [Frontend API guide](#9-frontend-api-guide) | `docs/frontend-api-guide.md` |
+| 10 | Architecture | [Idempotency decision and low-level design](#10-idempotency-decision-and-low-level-design) | `docs/adr/`, `docs/lld.md` |
+| 11 | Development | [Backend phase 1: every flow end to end](#11-backend-phase-1-every-flow-end-to-end) | Returns, warehouse, refunds, finance, gateway, seed |
+| 12 | Development | [Backend phase 2: manager screens and operations](#12-backend-phase-2-manager-screens-and-operations) | Dashboard, audit, errors, Compose, CI, load test |
+| 13 | Testing | [Feature audit and bug fixing](#13-feature-audit-and-bug-fixing) | 39 live checks, 6 bugs fixed |
+| 14 | Deployment | [Authentication check and containerised run](#14-authentication-check-and-containerised-run) | JWT verified, all images running |
+| 15 | Deployment | [One-command start with sample data](#15-one-command-start-with-sample-data) | `scripts/start.ps1`, `scripts/start.sh` |
+| 16 | Architecture | [Registration analysis](#16-registration-analysis) | Decision: no self sign-up |
+| 17 | Development | [Staff account management](#17-staff-account-management) | Staff API, Team page, tests |
+| 18 | Planning | [Stories, features and test-case tracker](#18-stories-features-and-test-case-tracker) | Delivery tracker workbook |
 
 ---
 
@@ -92,7 +94,22 @@ Constraints: Generate it from the code so it cannot drift from the API.
 Done when: one script regenerates both the Markdown reference and the OpenAPI file.
 ```
 
-## 4. Database design review
+## 4. Open design decisions
+
+**Phase:** Architecture · **Output:** reasons and photos captured per returned item, recorded in `docs/api-plan.md` and `CLAUDE.md`
+
+```text
+Context: The plan lists two decisions for the team to confirm: how return reasons are
+captured and how photo upload works.
+
+Task: Explain each decision in plain terms: the options, and what each option changes in
+the database, the API and the screens. Recommend one so the team can confirm it and the
+build can move on.
+
+Done when: each decision has a recommendation the team can accept or change in one line.
+```
+
+## 5. Database design review
 
 **Phase:** Architecture · **Output:** a list of schema changes, each tied to a rule in the use case
 
@@ -114,7 +131,7 @@ Focus:
 Done when: each finding states the problem, the rule it breaks, and the fix.
 ```
 
-## 5. Corrected schema and local database
+## 6. Corrected schema and local database
 
 **Phase:** Architecture · **Output:** `db/schema_v2.sql` and the `db` service in `docker-compose.yml`
 
@@ -133,7 +150,7 @@ Done when: `docker compose up -d db` on a clean machine creates every table and 
 constraint checks pass.
 ```
 
-## 6. Plan coverage review
+## 7. Plan coverage review
 
 **Phase:** Architecture · **Output:** a verdict from five independent reviewers, with must-fix and optional changes
 
@@ -150,7 +167,7 @@ are optional, and what is still missing?
 Done when: the verdict lists must-fixes, optional changes and gaps, with one first step.
 ```
 
-## 7. Implementation plan
+## 8. Implementation plan
 
 **Phase:** Architecture · **Output:** `docs/implementation-plan.md`, plus the agreed fixes applied in the code
 
@@ -168,7 +185,7 @@ Done when: every change in the plan is marked done or deferred with a reason, an
 tests pass.
 ```
 
-## 8. Frontend API guide
+## 9. Frontend API guide
 
 **Phase:** Architecture · **Output:** `docs/frontend-api-guide.md`
 
@@ -187,7 +204,7 @@ Include:
 Done when: the frontend developer can build every screen from this guide alone.
 ```
 
-## 9. Idempotency decision and low-level design
+## 10. Idempotency decision and low-level design
 
 **Phase:** Architecture · **Output:** `docs/adr/0001-refund-idempotency.md` and `docs/lld.md`
 
@@ -201,7 +218,7 @@ Task: Write the architecture documents the judges expect:
 Constraints: Mermaid diagrams; the decision must match the schema and the code.
 ```
 
-## 10. Backend phase 1: every flow end to end
+## 11. Backend phase 1: every flow end to end
 
 **Phase:** Development · **Output:** 21 live endpoints, the mock payment gateway, the seed script and 209 passing tests
 
@@ -236,7 +253,7 @@ Done when: integration tests run every flow against the real database, a live ru
 the gateway switched off and back on pays exactly once, and the ledger check view is empty.
 ```
 
-## 11. Backend phase 2: manager screens and operations
+## 12. Backend phase 2: manager screens and operations
 
 **Phase:** Development · **Output:** dashboard and audit APIs, seed history, error shape, request IDs, JSON logs, full Compose stack, CI, Locust test and runbook
 
@@ -260,7 +277,7 @@ Constraints:
 - Work quickly: time is short.
 ```
 
-## 12. Feature audit and bug fixing
+## 13. Feature audit and bug fixing
 
 **Phase:** Testing · **Output:** 39 live checks passing through the web app, and 6 bugs fixed
 
@@ -278,7 +295,7 @@ Method:
 3. Fix each bug with a test, re-run everything, and report what was found.
 ```
 
-## 13. Authentication check and containerised run
+## 14. Authentication check and containerised run
 
 **Phase:** Deployment · **Output:** JWT verified live; frontend, backend and gateway images built and running
 
@@ -292,7 +309,7 @@ Task:
 Done when: every container is healthy and the web app signs staff in against the real API.
 ```
 
-## 14. One-command start with sample data
+## 15. One-command start with sample data
 
 **Phase:** Deployment · **Output:** `scripts/start.ps1`, `scripts/start.sh` and README instructions
 
@@ -308,7 +325,7 @@ Requirements:
 - Options to reload fresh sample data and to stop while keeping the data.
 ```
 
-## 15. Registration analysis
+## 16. Registration analysis
 
 **Phase:** Architecture · **Output:** the decision to keep customers sign-in free and have managers create staff accounts
 
@@ -322,7 +339,7 @@ Answer with a recommendation, the security reasoning, the flow per user type, an
 ranked by value and effort for the time left.
 ```
 
-## 16. Staff account management
+## 17. Staff account management
 
 **Phase:** Development · **Output:** `GET`, `POST` and `PATCH /api/v1/staff`, the Team page and the tests
 
@@ -342,6 +359,29 @@ Frontend:
   the existing screens; the same rules checked in the browser before sending.
 
 Tests: add test cases for the new feature.
+```
+
+## 18. Stories, features and test-case tracker
+
+**Phase:** Planning · **Output:** the ReturnRight Delivery Tracker workbook (Summary, Backlog, Features, Test cases), downloadable as .xlsx
+
+```text
+Role: Delivery lead preparing the stories deliverable for the judges.
+
+Context: docs/implementation-plan.md (the must-haves and tasks by role), the code merged
+to main and the automated tests.
+
+Task: Create an Excel workbook that contains:
+1. Every implemented feature, backend and frontend.
+2. The backend test cases we implemented, each with its expected result and the
+   automated test that covers it.
+3. Stories from the plan, with subtasks where needed.
+
+Assignees: Akash Ping, Tanu Rathore, Anil Vishwakarma and Anup Rathore, selectable on
+every task. Divide the tasks equally between the four.
+
+Constraints: Professional but not overkill. Publish it as a shared artifact that
+downloads as Excel.
 ```
 
 ---
