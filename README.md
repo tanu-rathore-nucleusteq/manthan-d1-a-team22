@@ -96,6 +96,7 @@ The same checks run on every push and pull request (`.github/workflows/ci.yml`).
 
 ## Documentation
 
+- [Sign-in and new user guide](docs/sign-in-guide.md), with test credentials
 - [Frontend API guide](docs/frontend-api-guide.md) and the [generated API reference](docs/api.md)
 - [Low-level design](docs/lld.md), [ADR-001: refund idempotency](docs/adr/0001-refund-idempotency.md) and [ADR-002: optional customer accounts](docs/adr/0002-optional-customer-accounts.md)
 - [Runbook: alerts, incidents and the gateway drill](docs/runbook.md)
