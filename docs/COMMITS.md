@@ -1,10 +1,92 @@
 # Commit Log
 
-All commits on branch `feature/api-stubs-and-db`, newest first (26 total).
+All commits on branch `feature/prompt-library`, newest first (108 total).
 Regenerated automatically by `.githooks/post-commit`. Do not edit by hand.
 
 | # | Commit | Date | Author | Message |
 |---|--------|------|--------|---------|
+| 108 | `4f58b2d` | 2026-11-20 19:07 | Akash Ping | docs: add the design-decision and delivery-tracker prompts |
+| 107 | `12c24ac` | 2026-11-20 19:05 | Akash Ping | docs: add the prompt library for feature implementation |
+| 106 | `6c26a62` | 2026-11-20 19:05 | tanu-nucleusteq | Merge pull request #19 from tanu-rathore-nucleusteq/feature/user-interface |
+| 105 | `2305a00` | 2026-11-20 19:02 | tanu-rathore02 | Merge origin/main and create staff accounts from the signup page |
+| 104 | `7865552` | 2026-11-20 18:51 | Akash Ping | Merge pull request #18 from tanu-rathore-nucleusteq/feature/one-command-setup |
+| 103 | `916b8a1` | 2026-11-20 18:50 | Akash Ping | Merge pull request #17 from tanu-rathore-nucleusteq/feature/staff-accounts |
+| 102 | `67bf9ad` | 2026-11-20 18:49 | tanu-rathore02 | feat: add staff signup page |
+| 101 | `242ea67` | 2026-11-20 18:49 | Akash Ping | feat: add a Team page for the manager and show the live dashboard |
+| 100 | `6e09bf8` | 2026-11-20 18:49 | Akash Ping | test: cover staff accounts, password rules and role checks |
+| 99 | `67cc40d` | 2026-11-20 18:49 | Akash Ping | feat: let the operations manager add staff accounts and switch them off |
+| 98 | `f8d4a13` | 2026-11-20 18:33 | Akash Ping | docs: explain the start scripts in the README |
+| 97 | `fe7ce99` | 2026-11-20 18:33 | Akash Ping | feat: add start scripts that build the images, start the stack and load demo data |
+| 96 | `3409bdf` | 2026-11-20 18:27 | Akash Ping | Merge pull request #15 from tanu-rathore-nucleusteq/feature/backend-phase-2 |
+| 95 | `7d26463` | 2026-11-20 18:24 | Akash Ping | Merge remote-tracking branch 'origin/main' into feature/backend-phase-2 |
+| 94 | `263e531` | 2026-11-20 18:18 | Akash Ping | fix: total every ledger entry and sign out when the staff token expires |
+| 93 | `0b8f5f2` | 2026-11-20 18:18 | Akash Ping | fix: say a refund is paid only when the payment went through |
+| 92 | `b3a8c18` | 2026-11-20 18:18 | Akash Ping | fix: allow JPEG and PNG photos only and keep the return when the upload fails |
+| 91 | `b2fb9ae` | 2026-11-20 18:18 | Akash Ping | fix: accept the API's return codes when tracking and scanning |
+| 90 | `5f2bcd7` | 2026-11-20 18:18 | Akash Ping | fix: let finance open a return's detail before deciding an approval |
+| 89 | `9860696` | 2026-11-20 18:15 | tanu-nucleusteq | Merge pull request #16 from tanu-rathore-nucleusteq/feature/user-interface |
+| 88 | `1d76bfb` | 2026-11-20 18:13 | tanu-rathore02 | feat: let finance reviewers read a return's detail |
+| 87 | `b1a200b` | 2026-11-20 18:13 | tanu-rathore02 | feat: integrate the live ReturnRight API in the web app |
+| 86 | `51e2397` | 2026-11-20 18:11 | Akash Ping | docs: add README with the one-command run and demo guide |
+| 85 | `37fd267` | 2026-11-20 18:10 | Akash Ping | Merge remote-tracking branch 'origin/main' into feature/backend-phase-2 |
+| 84 | `6a2f295` | 2026-11-20 18:05 | Anil-Vishwakarma-NT | Merge pull request #14 from tanu-rathore-nucleusteq/feature/e2e-test-cases |
+| 83 | `39979b9` | 2026-11-20 18:04 | Akash Ping | docs: mark phase 2 done, add the runbook and plan phase 3 |
+| 82 | `aaf375c` | 2026-11-20 18:04 | Akash Ping | test: add Locust load test for lookup, dashboard and refunds |
+| 81 | `4149c84` | 2026-11-20 18:04 | Akash Ping | ci: lint, test and build the API, gateway, web app and images |
+| 80 | `fa2d50c` | 2026-11-20 18:04 | Akash Ping | chore: run the database, gateway, API and web app with one compose command |
+| 79 | `aa137de` | 2026-11-20 18:04 | Akash Ping | feat: connect the web app to the real API when VITE_USE_MOCKS is false |
+| 78 | `52f552a` | 2026-11-20 18:04 | Akash Ping | feat: seed past returns so the dashboard has history |
+| 77 | `f198bd9` | 2026-11-20 18:04 | Akash Ping | test: cover the dashboard and audit endpoints end to end |
+| 76 | `5bee8b3` | 2026-11-20 18:04 | Akash Ping | feat: add customer name, order number and unit price for staff screens |
+| 75 | `8c034c9` | 2026-11-20 18:04 | Akash Ping | feat: return one error shape with request ids and log requests as JSON |
+| 74 | `5952dcc` | 2026-11-20 18:04 | Akash Ping | feat: add dashboard and audit endpoints for the operations manager |
+| 73 | `38ec93f` | 2026-11-20 18:03 | Anil Vishwakarma | test: add end-to-end cases for eligibility, refunds and failure modes |
+| 72 | `4644cd2` | 2026-11-20 17:41 | tanu-rathore02 | Merge remote-tracking branch 'origin/main' into feature/user-interface |
+| 71 | `75e1b94` | 2026-11-20 17:41 | tanu-rathore02 | feat: add light/dark theme toggle and drop demo environment pill |
+| 70 | `0d097cf` | 2026-11-20 17:39 | tanu-nucleusteq | Merge pull request #13 from tanu-rathore-nucleusteq/feature/backend-phase-1 |
+| 69 | `8e385bf` | 2026-11-20 17:34 | Akash Ping | Merge main into feature/backend-phase-1 |
+| 68 | `936eb45` | 2026-11-20 17:30 | Akash Ping | docs: mark phase 1 endpoints live and add local run steps |
+| 67 | `0b596d4` | 2026-11-20 17:28 | Akash Ping | feat: add seed script with demo orders and staff users |
+| 66 | `358a43b` | 2026-11-20 17:27 | Anup Rathore | Merge pull request #11 from tanu-rathore-nucleusteq/feature/br-1.2-flag-frequent-returners |
+| 65 | `5d93084` | 2026-11-20 17:25 | Akash Ping | test: add end-to-end tests for the return and refund flows |
+| 64 | `c9b4bf8` | 2026-11-20 17:25 | Akash Ping | feat: implement returns, warehouse inspection, refunds and finance approval |
+| 63 | `33c755b` | 2026-11-20 17:25 | Akash Ping | feat: add gateway client that retries with the same idempotency key |
+| 62 | `9b8f3f0` | 2026-11-20 17:25 | Akash Ping | feat: add repositories, mappers and audit trail for returns and refunds |
+| 61 | `8d6a141` | 2026-11-20 17:15 | anup-rathor-nucleusteq | feat: flag customers with more than 3 returns in 30 days (BR 1.2) |
+| 60 | `5c6b6db` | 2026-11-20 17:13 | Akash Ping | feat: add mock payment gateway with idempotency keys and fault switches |
+| 59 | `0398e82` | 2026-11-20 17:12 | Anup Rathore | Merge pull request #10 from tanu-rathore-nucleusteq/feature/br-1.2-grade-c-refund |
+| 58 | `b597425` | 2026-11-20 17:10 | Akash Ping | feat: add staff login with bcrypt passwords and role-carrying JWTs |
+| 57 | `b604a45` | 2026-11-20 17:09 | anup-rathor-nucleusteq | feat: refund 50% for grade C items (BR 1.2) |
+| 56 | `ead2f5b` | 2026-11-20 17:08 | Akash Ping | feat: add category eligibility, state machine and refund policy rules |
+| 55 | `4750e82` | 2026-11-20 17:08 | Akash Ping | feat: add ORM models for every table in the schema |
+| 54 | `15cbc42` | 2026-11-20 17:07 | Anup Rathore | Merge pull request #9 from tanu-rathore-nucleusteq/feature/br-1.2-finance-check |
+| 53 | `b40f275` | 2026-11-20 17:06 | anup-rathor-nucleusteq | feat: add finance approval check above 10,000 INR (BR 1.2) |
+| 52 | `77218cc` | 2026-11-20 17:04 | tanu-rathore02 | docs: add feature/user-interface commits to history |
+| 51 | `94aedc7` | 2026-11-20 17:02 | tanu-nucleusteq | Merge pull request #7 from tanu-rathore-nucleusteq/fix/align-plan-and-api-with-database |
+| 50 | `5d317f7` | 2026-11-20 17:02 | tanu-nucleusteq | Merge pull request #8 from tanu-rathore-nucleusteq/feature/user-interface |
+| 49 | `ec72bbd` | 2026-11-20 17:00 | tanu-rathore02 | Merge remote-tracking branch 'origin/main' into feature/user-interface |
+| 48 | `905f3ef` | 2026-11-20 17:00 | tanu-rathore02 | feat(web): professional UI redesign with sidebar shell and icon set |
+| 47 | `b487e2a` | 2026-11-20 17:00 | Akash Ping | docs: add idempotency ADR and low-level design with diagrams |
+| 46 | `2cf8b77` | 2026-11-20 17:00 | Akash Ping | docs: add backend build phases checklist |
+| 45 | `89f3560` | 2026-11-20 16:58 | tanu-nucleusteq | Merge pull request #6 from tanu-rathore-nucleusteq/feature/br-1.2-not-returnable |
+| 44 | `383d06d` | 2026-11-20 16:57 | Akash Ping | docs: add frontend API guide |
+| 43 | `f6f5e00` | 2026-11-20 16:57 | Akash Ping | fix: include order_item_id on returned items |
+| 42 | `9cdf4be` | 2026-11-20 16:56 | anup-rathor-nucleusteq | feat: refuse returns for innerwear and perishables (BR 1.2) |
+| 41 | `803f22b` | 2026-11-20 16:52 | tanu-nucleusteq | Merge pull request #5 from tanu-rathore-nucleusteq/feature/br-1.2-electronics-window |
+| 40 | `c368acd` | 2026-11-20 16:51 | Akash Ping | Merge main into fix/align-plan-and-api-with-database |
+| 39 | `581d597` | 2026-11-20 16:49 | Akash Ping | docs: settle API plan questions and regenerate API docs |
+| 38 | `b6d4e80` | 2026-11-20 16:49 | anup-rathor-nucleusteq | feat: apply 10-day return window to electronics (BR 1.2) |
+| 37 | `32fde9e` | 2026-11-20 16:48 | Akash Ping | fix: define duplicate-return, failed-refund and store-credit behaviour |
+| 36 | `82fe408` | 2026-11-20 16:47 | Akash Ping | fix: record return reason and photos per returned item |
+| 35 | `b4c17ec` | 2026-11-20 16:46 | Akash Ping | fix: match enum names to database codes |
+| 34 | `a9db849` | 2026-11-20 16:42 | Akash Ping | docs: add CLAUDE.md with business rules and team decisions |
+| 33 | `ba31260` | 2026-11-20 16:41 | Akash Ping | docs: add implementation plan v2 aligned with the Track A use case |
+| 32 | `c53d78f` | 2026-11-20 16:40 | tanu-nucleusteq | Merge pull request #4 from tanu-rathore-nucleusteq/feature/br-1.2-return-window |
+| 31 | `d3d8d28` | 2026-11-20 16:30 | anup-rathor-nucleusteq | feat: apply 30-day return window to order lookup (BR 1.2) |
+| 30 | `858e4f8` | 2026-11-20 16:17 | tanu-rathore02 | Merge remote-tracking branch 'origin/main' into feature/user-interface |
+| 29 | `d9e5f87` | 2026-11-20 16:17 | tanu-rathore02 | feat: build complete UI for all personas on a mock backend |
+| 28 | `34c6dca` | 2026-11-20 16:09 | Anil-Vishwakarma-NT | Merge pull request #3 from tanu-rathore-nucleusteq/feature/api-stubs-and-db |
+| 27 | `413bbe1` | 2026-11-20 16:07 | Anil Vishwakarma | docs: update commit and prompt logs |
 | 26 | `0c58617` | 2026-11-20 16:04 | Anil Vishwakarma | Merge main into feature/api-stubs-and-db |
 | 25 | `f062c2d` | 2026-11-20 16:02 | tanu-nucleusteq | Merge pull request #2 from tanu-rathore-nucleusteq/feature/database-setup |
 | 24 | `6d97205` | 2026-11-20 16:00 | Anil Vishwakarma | chore: keep git hooks on LF line endings |
