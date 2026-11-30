@@ -1,0 +1,112 @@
+# Unit tests for alerts.yml, run by CI and by hand:
+#   docker run --rm -v "$PWD/deploy/prometheus:/rules" -w /rules --entrypoint promtool \
+#     prom/prometheus:v3.16.0 test rules alerts.test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  - name: refunds paying normally raise nothing
+    interval: 15s
+    input_series:
+      - series: 'returnright_refunds_total{result="paid", method="original_payment"}'
+        values: "0+1x40"
+      - series: 'returnright_refunds_total{result="failed", method="original_payment"}'
+        values: "0x40"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: RefundSuccessRateLow
+        exp_alerts: []
+
+  - name: gateway broken, every refund fails, so the success-rate alert fires
+    interval: 15s
+    input_series:
+      - series: 'returnright_refunds_total{result="paid", method="original_payment"}'
+        values: "10x40"
+      - series: 'returnright_refunds_total{result="failed", method="original_payment"}'
+        values: "0+1x40"
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: RefundSuccessRateLow
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: RefundSuccessRateLow
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: Fewer than 90% of refunds were paid in the last 5 minutes.
+              description: Customers are not getting their money. Failed refunds wait in the finance failed-refunds list.
+              runbook: docs/runbook.md#refundsuccessratelow
+
+  - name: two failed refunds are too few to page anyone
+    interval: 15s
+    input_series:
+      - series: 'returnright_refunds_total{result="failed", method="original_payment"}'
+        values: "0 1 2x30"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: RefundSuccessRateLow
+        exp_alerts: []
+
+  - name: most gateway calls failing raise the gateway errors alert
+    interval: 15s
+    input_series:
+      - series: 'returnright_gateway_request_seconds_count{outcome="error"}'
+        values: "0+3x20"
+      - series: 'returnright_gateway_request_seconds_count{outcome="ok"}'
+        values: "0+1x20"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: PaymentGatewayErrors
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: More than 20% of payment gateway calls are failing.
+              description: Refunds through the original payment method fail; store credit still works.
+              runbook: docs/runbook.md#paymentgatewayerrors
+
+  - name: slow gateway raises the latency warning after 5 minutes
+    interval: 15s
+    input_series:
+      - series: 'returnright_gateway_request_seconds_bucket{outcome="ok", le="0.5"}'
+        values: "0+1x60"
+      - series: 'returnright_gateway_request_seconds_bucket{outcome="ok", le="1"}'
+        values: "0+1x60"
+      - series: 'returnright_gateway_request_seconds_bucket{outcome="ok", le="2"}'
+        values: "0+10x60"
+      - series: 'returnright_gateway_request_seconds_bucket{outcome="ok", le="+Inf"}'
+        values: "0+10x60"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: PaymentGatewaySlow
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: PaymentGatewaySlow
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: The slowest 5% of payment gateway calls take more than 1 second.
+              description: Refunds are slow and close to the API's 2-second timeout.
+              runbook: docs/runbook.md#paymentgatewayslow
+
+  - name: gateway container unreachable for a minute
+    interval: 15s
+    input_series:
+      - series: 'up{job="gateway", instance="gateway:8001"}'
+        values: "1 1 0x12"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: PaymentGatewayDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: gateway
+              instance: gateway:8001
+            exp_annotations:
+              summary: Prometheus cannot reach the payment gateway.
+              description: Every refund through the original payment method fails until it is back.
+              runbook: docs/runbook.md#paymentgatewaydown

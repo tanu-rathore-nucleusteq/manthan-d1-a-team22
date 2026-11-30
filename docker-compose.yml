@@ -4,9 +4,12 @@
 #   API docs   http://localhost:8000/docs        health: /api/v1/health, /api/v1/health/ready
 #   Gateway    http://localhost:8001/health      fault switches: /admin/faults
 #   Database   localhost:5434, database/user returnright, password change-me (db:5432 inside)
+#   Grafana    http://localhost:3000             refunds and payment gateway dashboard
+#   Prometheus http://localhost:9090/alerts      alert rules in deploy/prometheus/alerts.yml
 # The database creates every table from db/schema_v2.sql on first start; the API seeds demo data
 # only when the database is empty. Staff sign-in: warehouse1, finance1, manager1 / change-me-demo.
-# Port taken? Set DB_PORT, API_PORT, GATEWAY_PORT or WEB_PORT in a .env file (see .env.example).
+# Port taken? Set DB_PORT, API_PORT, GATEWAY_PORT, WEB_PORT, PROMETHEUS_PORT or GRAFANA_PORT in a
+# .env file (see .env.example).
 # Rebuild after a schema change (deletes all data): docker compose down -v, then up again.
 name: returnright
 
@@ -94,6 +97,57 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Metrics and alerts: scrapes /metrics on the API and gateway and evaluates
+  # deploy/prometheus/alerts.yml. Alerts: http://localhost:9090/alerts
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./deploy/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Dashboard "ReturnRight: refunds and payment gateway", provisioned from deploy/grafana.
+  # Anyone can view it without signing in; admin / GRAFANA_ADMIN_PASSWORD can edit.
+  grafana:
+    image: grafana/grafana:13.3.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/returnright.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+
 volumes:
   db-data:
   uploads:
+  prometheus-data:
+  grafana-data:

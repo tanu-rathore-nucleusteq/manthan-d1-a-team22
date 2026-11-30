@@ -1,0 +1,74 @@
+# Alert rules. Each alert links to its section in docs/runbook.md.
+# Test them with: docker run --rm -v "$PWD/deploy/prometheus:/rules" -w /rules
+#   --entrypoint promtool prom/prometheus:v3.16.0 test rules alerts.test.yml
+groups:
+  - name: returnright-refunds
+    rules:
+      - alert: RefundSuccessRateLow
+        # Paid / (paid + failed + declined) over 5 minutes, once at least 3 refunds were tried.
+        # A double click on a paid refund ("already_paid") sends nothing, so it isn't counted.
+        expr: |
+          (
+            sum(increase(returnright_refunds_total{result="paid"}[5m]))
+            /
+            sum(increase(returnright_refunds_total{result=~"paid|failed|declined"}[5m]))
+          ) < 0.9
+          and
+          sum(increase(returnright_refunds_total{result=~"paid|failed|declined"}[5m])) >= 3
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Fewer than 90% of refunds were paid in the last 5 minutes.
+          description: Customers are not getting their money. Failed refunds wait in the finance failed-refunds list.
+          runbook: docs/runbook.md#refundsuccessratelow
+
+      - alert: PaymentGatewayErrors
+        # More than 20% of calls to the gateway answered 5xx, timed out or could not connect.
+        expr: |
+          sum(rate(returnright_gateway_request_seconds_count{outcome!="ok"}[5m]))
+          /
+          sum(rate(returnright_gateway_request_seconds_count[5m]))
+          > 0.2
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: More than 20% of payment gateway calls are failing.
+          description: Refunds through the original payment method fail; store credit still works.
+          runbook: docs/runbook.md#paymentgatewayerrors
+
+      - alert: PaymentGatewaySlow
+        # 95% of gateway calls should answer within 1 second (the API times out after 2).
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(returnright_gateway_request_seconds_bucket[5m])))
+          > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: The slowest 5% of payment gateway calls take more than 1 second.
+          description: Refunds are slow and close to the API's 2-second timeout.
+          runbook: docs/runbook.md#paymentgatewayslow
+
+  - name: returnright-services
+    rules:
+      - alert: PaymentGatewayDown
+        expr: up{job="gateway"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus cannot reach the payment gateway.
+          description: Every refund through the original payment method fails until it is back.
+          runbook: docs/runbook.md#paymentgatewaydown
+
+      - alert: ReturnRightApiDown
+        expr: up{job="api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus cannot reach the ReturnRight API.
+          description: Customers and staff can't use the portal.
+          runbook: docs/runbook.md#returnrightapidown

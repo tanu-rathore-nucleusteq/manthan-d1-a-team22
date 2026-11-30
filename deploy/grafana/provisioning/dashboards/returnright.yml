@@ -1,0 +1,9 @@
+# Loads every dashboard JSON in /etc/grafana/dashboards (deploy/grafana/dashboards).
+apiVersion: 1
+providers:
+  - name: ReturnRight
+    folder: ReturnRight
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards

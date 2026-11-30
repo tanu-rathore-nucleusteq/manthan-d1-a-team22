@@ -70,6 +70,8 @@ ReturnRight is running.
   API docs   http://localhost:$(env_value API_PORT 8000)/docs
   Gateway    http://localhost:$(env_value GATEWAY_PORT 8001)/health
   Database   localhost:$(env_value DB_PORT 5434) (user and database: returnright)
+  Grafana    http://localhost:$(env_value GRAFANA_PORT 3000)   (refunds and payment gateway)
+  Prometheus http://localhost:$(env_value PROMETHEUS_PORT 9090)/alerts
 
   Staff sign-in: warehouse1, finance1, manager1 / $(env_value DEMO_PASSWORD change-me-demo)
   Customer: asha.verma@example.com with orders ORD-DEMO-01 to ORD-DEMO-10

@@ -79,6 +79,8 @@ $webPort = Get-EnvValue 'WEB_PORT' '8080'
 $apiPort = Get-EnvValue 'API_PORT' '8000'
 $gatewayPort = Get-EnvValue 'GATEWAY_PORT' '8001'
 $dbPort = Get-EnvValue 'DB_PORT' '5434'
+$grafanaPort = Get-EnvValue 'GRAFANA_PORT' '3000'
+$prometheusPort = Get-EnvValue 'PROMETHEUS_PORT' '9090'
 $password = Get-EnvValue 'DEMO_PASSWORD' 'change-me-demo'
 Write-Host @"
 
@@ -87,6 +89,8 @@ ReturnRight is running.
   API docs   http://localhost:$apiPort/docs
   Gateway    http://localhost:$gatewayPort/health
   Database   localhost:$dbPort (user and database: returnright)
+  Grafana    http://localhost:$grafanaPort   (refunds and payment gateway)
+  Prometheus http://localhost:$prometheusPort/alerts
 
   Staff sign-in: warehouse1, finance1, manager1 / $password
   Customer: asha.verma@example.com with orders ORD-DEMO-01 to ORD-DEMO-10

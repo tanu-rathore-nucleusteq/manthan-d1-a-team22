@@ -1,0 +1,16 @@
+# Prometheus for ReturnRight: scrapes the API and the mock gateway and evaluates alerts.yml.
+# Alerts show in Prometheus (http://localhost:9090/alerts) and on the Grafana dashboard.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: api
+    static_configs:
+      - targets: ["api:8000"]
+  - job_name: gateway
+    static_configs:
+      - targets: ["gateway:8001"]
