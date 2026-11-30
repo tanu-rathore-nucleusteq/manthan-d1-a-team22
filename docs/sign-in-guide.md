@@ -79,9 +79,10 @@ Use these when testing the sign-up flow (they don't exist until you create them)
 ## Sign in as a customer
 
 1. On **Start a return** or **Track a return**, fill in the form and press **Find order** or **Track return**.
-2. If you aren't signed in, a popup offers to sign in. Enter your email and password and click **Sign in**, or click **Continue without signing in**. Either way the flow carries on as before, and the popup isn't shown again in that tab.
+2. If you aren't signed in, a popup offers to sign in. Enter your email and password and click **Sign in**, or click **Continue without signing in**. Either way the flow carries on as before, and the popup isn't shown again in that tab until you sign out. Changed your mind? Click **Sign in** under the form.
 3. Signed in, open **My account**. It lists every order with how many items can still be returned, and every return with its status and refund status.
 4. Click **Return items** on an order: the order number and email are filled in, and **Find order** goes straight to the return form. Click a return to see its status, or **Label** to open its label.
+5. While you're signed in, both forms use your account's email and you can't change it, so you can only return or track your own orders. To use someone else's order number and email, click **Sign out** under the form and carry on as a guest.
 
 The customer session lasts 30 minutes. **Sign out** is on the My account page. After 5 wrong passwords for one email, sign-in for that email is locked for 15 minutes; the order number and email still work.
 
@@ -163,6 +164,7 @@ Useful for scripts and for testing in Swagger at http://localhost:8000/docs.
 | Customer: the order is already returned | Demo orders can be returned once | Reset the data: `docker compose exec api python -m scripts.seed` |
 | Customer: **Wrong email or password.** | Only the two demo customers have accounts, or the password is wrong | Sign in as `asha.verma@example.com`, or click **Continue without signing in** |
 | Customer: **Too many wrong passwords** | 5 wrong passwords for that email in 15 minutes | Wait 15 minutes, or carry on with the order number and email |
+| Customer: **Not on your account** | You're signed in, and that order or return belongs to another customer | Click **Sign out** under the form, then enter the order number and email again |
 | Customer: My account asks you to sign in again | The 30-minute customer session ended | Sign in again |
 
 ## Security notes
@@ -171,5 +173,5 @@ Useful for scripts and for testing in Swagger at http://localhost:8000/docs.
 - A wrong username and a wrong password get the same answer, so the sign-in page doesn't reveal which accounts exist.
 - Every staff request carries a signed token (JWT) with the user's role, checked on every call.
 - Customers prove ownership with the order number and email; return codes are random and can't be guessed.
-- A signed-in customer gets a separate token that works only on their own account pages. Staff screens refuse it, and the account pages refuse staff tokens.
+- A signed-in customer gets a separate token that works only on their own account pages and their own orders and returns. Staff screens refuse it, and the account pages refuse staff tokens.
 - The credentials in this guide are dummy values for local testing. Change `DEMO_PASSWORD` and `JWT_SECRET` in `.env` before anyone else uses the app.

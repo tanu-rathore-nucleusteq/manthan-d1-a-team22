@@ -35,6 +35,7 @@ These are the prompts that built and planned ReturnRight, the Track A returns an
 | 19 | Testing | [QR code not showing on the label](#19-qr-code-not-showing-on-the-label) | SVG namespace fix and tests |
 | 20 | Development | [Label PDF and optional customer accounts](#20-label-pdf-and-optional-customer-accounts) | Label PDF, sign-in popup, My account, ADR-002 |
 | 21 | Support (SRE) | [Metrics, dashboard, alerts and runbook](#21-metrics-dashboard-alerts-and-runbook) | Prometheus, Grafana, alert rules, runbook, drill |
+| 22 | Development | [Signed-in customers use only their own orders](#22-signed-in-customers-use-only-their-own-orders) | 403 for another customer's order, read-only account email, sign-out resets the popup |
 
 ---
 
@@ -436,6 +437,24 @@ Task: Implement the SRE part and create the runbook. Explain what a runbook is f
 Done when: Prometheus and Grafana start with Docker Compose, the alert fires when the
 gateway is broken on purpose and clears after the runbook steps, and the drill is
 recorded.
+```
+
+## 22. Signed-in customers use only their own orders
+
+**Phase:** Development · **Output:** 403 `not_on_your_account` on order lookup, return creation and return detail for a signed-in customer, read-only account email and sign-in or sign-out links on both forms, sign-out resetting the guest choice, tests E2E-40 and E2E-41, ADR-002 updated
+
+```text
+Context: the optional customer accounts from prompt 20. Signed in as Asha, I can still
+start a return on Rohan's order by typing his order number and email. After choosing
+"Continue without signing in", tracking doesn't ask again.
+
+Task: Explain why, ask the LLM Council whether the flow is correct, then make the
+changes it recommends.
+
+Constraints: The order number and email must keep working for guests. Don't push.
+
+Done when: a signed-in customer is refused another customer's order and return on the
+server, with a test, and signing out asks again before the next return or tracking.
 ```
 
 ---

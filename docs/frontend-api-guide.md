@@ -19,7 +19,7 @@ Every API call the web app needs, grouped by screen, with the headers, enum valu
 | Caller | How they identify | What to send |
 | --- | --- | --- |
 | Customer | No login needed. Order number and email prove ownership | Email in the body for `POST /orders/lookup`, `POST /returns` and `POST /returns/{code}/ship`; as the form field `email` for photo uploads; as the header `X-Customer-Email` on every customer GET, including `GET /returns/{code}/label.pdf` |
-| Customer with an account (optional, demo customers only) | `POST /auth/customer/login` with email and password returns a customer JWT (30 minutes) | `Authorization: Bearer <token>` on `GET /me`, `/me/orders` and `/me/returns` only; the client middleware sends the customer token on `/me` calls and the staff token elsewhere. See ADR-002 |
+| Customer with an account (optional, demo customers only) | `POST /auth/customer/login` with email and password returns a customer JWT (30 minutes) | `Authorization: Bearer <token>` on `GET /me`, `/me/orders` and `/me/returns`. The client middleware also sends it on the `/orders` and `/returns` calls, where a signed-in customer gets 403 `not_on_your_account` for another customer's order or return; it sends the staff token everywhere else. See ADR-002 |
 | Warehouse agent, finance reviewer, operations manager | `POST /auth/login` returns a JWT | `Authorization: Bearer <token>` on every staff call (the client middleware in `src/api/client.ts` already adds it) |
 
 The token lasts `expires_in` seconds. On a 401, send the user to the login page. A 403 means the signed-in role can't use that screen.

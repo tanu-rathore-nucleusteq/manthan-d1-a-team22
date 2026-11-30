@@ -61,6 +61,8 @@ cd tests/e2e; npm install; npx playwright test             # UI cases (starts th
 | E2E-37 | Customer and staff tokens never pass for each other | Customer token on staff routes; staff token on `/me` | 401 both ways | `test_customer_token_on_a_staff_route_is_401`, `test_account_routes_refuse_no_token_and_staff_tokens_with_401` |
 | E2E-38 | Customer sign-in failures | Wrong password, email without an account, then 5 wrong passwords | Same 401 "Wrong email or password." for both; the 6th try is 429 `too_many_login_attempts` | `test_wrong_password_and_email_without_account_get_the_same_401`, `test_sixth_sign_in_after_five_wrong_passwords_is_refused_with_429` · **UI** `customer-return.spec.ts` |
 | E2E-39 | Sign-in is optional | A guest presses Find order or Track return | The popup appears once; "Continue without signing in" continues as before | **UI** `customer-return.spec.ts` (every guest test) |
+| E2E-40 | Signed in, someone else's order is refused | Asha signs in, then uses Rohan's order number and email on lookup, create and track | 403 `not_on_your_account` on all three, no return created; the form shows "Not on your account" and Asha's email, read-only. With no token or a staff token the guest lookup still works | `test_signed_in_customer_is_refused_another_customers_order_and_return`, `test_order_details_alone_still_work_without_a_customer_token` · **UI** `customer-return.spec.ts` |
+| E2E-41 | Signing out asks again | Guest choice made, then sign in from the form's link, then sign out | The email box is editable again and the next Track return shows the popup | **UI** `customer-return.spec.ts` |
 
 ## Not testable yet
 
