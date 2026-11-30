@@ -1,4 +1,5 @@
-# Lint and test the API and gateway, lint and build the web app, and build the three images.
+# Lint and test the API and gateway, lint and build the web app, build the three images, and test
+# the Prometheus alert rules.
 name: CI
 
 on:
@@ -74,3 +75,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the gateway, API and web images
         run: docker compose build gateway api web
+
+  # The Prometheus config is valid and every alert rule fires (or stays quiet) as its test says.
+  alerts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the Prometheus config and test the alert rules
+        run: |
+          docker run --rm -v "$PWD/deploy/prometheus:/rules" -w /rules --entrypoint promtool \
+            prom/prometheus:v3.16.0 check config prometheus.yml
+          docker run --rm -v "$PWD/deploy/prometheus:/rules" -w /rules --entrypoint promtool \
+            prom/prometheus:v3.16.0 test rules alerts.test.yml
