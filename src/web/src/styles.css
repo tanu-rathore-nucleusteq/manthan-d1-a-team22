@@ -990,6 +990,10 @@ p code,
 .input[aria-invalid='true'] {
   border-color: var(--danger-fg);
 }
+.input:read-only {
+  background: var(--surface-sunken);
+  color: var(--text-2);
+}
 .input[aria-invalid='true']:focus {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger-fg) 20%, transparent);
 }

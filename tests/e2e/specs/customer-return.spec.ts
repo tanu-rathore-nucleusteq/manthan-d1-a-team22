@@ -118,3 +118,42 @@ test('wrong password keeps the popup open with a clear message', async ({ page }
   await popup.getByRole('button', { name: 'Sign in' }).click()
   await expect(popup.getByText('Wrong email or password.')).toBeVisible()
 })
+
+test('signed in as one customer, another customer return is refused', async ({ page }) => {
+  await page.goto('/returns/track')
+  await page.getByLabel('Return code').fill('RET-24051')
+  await page.getByLabel('Email').fill('priya.nair@example.com')
+  await page.getByRole('button', { name: 'Track return' }).click()
+  const popup = page.getByRole('dialog')
+  await popup.getByLabel('Email').fill('asha.verma@example.com')
+  await popup.getByLabel('Password').fill('demo1234')
+  await popup.getByRole('button', { name: 'Sign in' }).click()
+
+  await expect(page.getByRole('alert').filter({ hasText: 'Not on your account' })).toBeVisible()
+  await expect(page).toHaveURL(/\/returns\/track$/)
+  // Signed in, the form uses the account's email.
+  await expect(page.getByLabel('Email')).toHaveValue('asha.verma@example.com')
+  await expect(page.getByLabel('Email')).not.toBeEditable()
+})
+
+test('signing out asks again before the next return or tracking', async ({ page }) => {
+  await findOrder(page, 'RR-10021', 'asha.verma@example.com')
+  await expect(page).toHaveURL(/\/returns\/new\/RR-10021$/)
+
+  // A guest can still sign in from the form.
+  await page.goto('/returns/track')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  const popup = page.getByRole('dialog')
+  await popup.getByLabel('Email').fill('asha.verma@example.com')
+  await popup.getByLabel('Password').fill('demo1234')
+  await popup.getByRole('button', { name: 'Sign in' }).click()
+  await expect(popup).toBeHidden()
+  await expect(page.getByLabel('Email')).toHaveValue('asha.verma@example.com')
+
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByLabel('Email')).toBeEditable()
+  await page.getByLabel('Return code').fill('RET-24051')
+  await page.getByLabel('Email').fill('priya.nair@example.com')
+  await page.getByRole('button', { name: 'Track return' }).click()
+  await expect(popup.getByRole('button', { name: 'Continue without signing in' })).toBeVisible()
+})

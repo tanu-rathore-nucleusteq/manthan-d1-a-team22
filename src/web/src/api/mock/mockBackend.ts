@@ -144,6 +144,18 @@ function signedInCustomer(): MockCustomer {
   )
 }
 
+/** Signed in, an order or return must be on that account (the API answers 403 otherwise). */
+function requireOnAccount(customerId: number, what: 'order' | 'return'): void {
+  const session = getCustomerSession()
+  if (session && Number(session.token.replace('mock.customer.', '')) !== customerId) {
+    fail(
+      403,
+      'not_on_your_account',
+      `This ${what} isn't on the account you're signed in with. Sign out to use another email.`,
+    )
+  }
+}
+
 // Least advanced first: a return shows its least advanced refund (as the API does).
 const REFUND_PROGRESS: RefundStatus[] = [
   'pending_approval',
@@ -255,6 +267,7 @@ export const mockBackend: ReturnRightBackend = {
     if (!order || owner!.email !== email.trim().toLowerCase()) {
       fail(404, 'order_not_found', "We couldn't find an order with that number and email.")
     }
+    requireOnAccount(order!.customer_id, 'order')
     return {
       order_number: order!.order_number,
       delivered_on: order!.delivered_on,
@@ -329,6 +342,7 @@ export const mockBackend: ReturnRightBackend = {
     await delay()
     const ret = findReturn(returnCode)
     requireProof(ret, email)
+    requireOnAccount(ret.customer_id, 'return')
     return toDetail(ret)
   },
 

@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { backend, USE_MOCKS } from '../../../api/backend'
-import { getErrorMessage } from '../../../api/errors'
+import { ApiError, getErrorMessage } from '../../../api/errors'
 import { useCustomerAuth } from '../../../auth/CustomerAuthContext'
 import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
@@ -11,6 +11,7 @@ import { Card } from '../../../components/ui/Card'
 import { TextField } from '../../../components/ui/Field'
 import { Icon } from '../../../components/ui/Icon'
 import { isReturnCode, RETURN_CODE_EXAMPLE } from '../../../lib/returnCode'
+import { AccountEmailNote } from '../../account/components/AccountEmailNote'
 import { useSignInGate } from '../../account/components/useSignInGate'
 import { returnKeys } from '../api'
 import { saveProof } from '../customerProof'
@@ -20,9 +21,11 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 export function TrackReturnPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { customer } = useCustomerAuth()
+  const { customer, signOut } = useCustomerAuth()
   const [code, setCode] = useState('')
-  const [email, setEmail] = useState(customer?.email ?? '')
+  const [typedEmail, setEmail] = useState('')
+  // Signed in, tracking is for the account's own returns: the email is the account's.
+  const email = customer?.email ?? typedEmail
   const [errors, setErrors] = useState<{ code?: string; email?: string }>({})
   const signInGate = useSignInGate(email.trim())
 
@@ -60,7 +63,14 @@ export function TrackReturnPage() {
       <Card className="card--raised">
         <form className="stack" onSubmit={submit} noValidate aria-label="Track a return">
           {track.isError && (
-            <Alert tone="danger" title="Return not found">
+            <Alert
+              tone="danger"
+              title={
+                track.error instanceof ApiError && track.error.code === 'not_on_your_account'
+                  ? 'Not on your account'
+                  : 'Return not found'
+              }
+            >
               {getErrorMessage(track.error)}
             </Alert>
           )}
@@ -77,6 +87,7 @@ export function TrackReturnPage() {
             type="email"
             autoComplete="email"
             value={email}
+            readOnly={Boolean(customer)}
             error={errors.email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -84,14 +95,19 @@ export function TrackReturnPage() {
             {!track.isPending && <Icon name="search" size={16} />}
             Track return
           </Button>
+          <AccountEmailNote
+            customer={customer}
+            onSignIn={signInGate.signIn}
+            onSignOut={() => {
+              signOut()
+              track.reset()
+            }}
+          >
+            <Link to="/account">See all your returns</Link>
+          </AccountEmailNote>
         </form>
         {signInGate.dialog}
       </Card>
-      {customer && (
-        <p className="fine-print">
-          Signed in as {customer.name}. <Link to="/account">See all your returns</Link>
-        </p>
-      )}
       {USE_MOCKS && (
         <p className="fine-print">
           Demo: try <code>RET-24051</code> with <code>priya.nair@example.com</code>.

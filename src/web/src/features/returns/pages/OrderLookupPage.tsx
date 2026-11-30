@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
 import { USE_MOCKS } from '../../../api/backend'
-import { getErrorMessage } from '../../../api/errors'
+import { ApiError, getErrorMessage } from '../../../api/errors'
 import { DEMO_ORDERS } from '../../../api/mock/seed'
 import { useCustomerAuth } from '../../../auth/CustomerAuthContext'
 import { Alert } from '../../../components/ui/Alert'
@@ -10,6 +10,7 @@ import { Button } from '../../../components/ui/Button'
 import { Card } from '../../../components/ui/Card'
 import { TextField } from '../../../components/ui/Field'
 import { Icon, type IconName } from '../../../components/ui/Icon'
+import { AccountEmailNote } from '../../account/components/AccountEmailNote'
 import { useSignInGate } from '../../account/components/useSignInGate'
 import { useOrderLookup } from '../api'
 
@@ -44,13 +45,17 @@ const POLICY = [
 export function OrderLookupPage() {
   const navigate = useNavigate()
   const lookup = useOrderLookup()
-  const { customer } = useCustomerAuth()
+  const { customer, signOut } = useCustomerAuth()
   // An order chosen on the account page arrives filled in.
   const chosen = (useLocation().state as { orderNumber?: string } | null)?.orderNumber
   const [orderNumber, setOrderNumber] = useState(chosen ?? '')
-  const [email, setEmail] = useState(customer?.email ?? '')
+  const [typedEmail, setEmail] = useState('')
+  // Signed in, returns are for the account's own orders: the email is the account's.
+  const email = customer?.email ?? typedEmail
   const [errors, setErrors] = useState<{ orderNumber?: string; email?: string }>({})
   const signInGate = useSignInGate(email.trim())
+  const notOnAccount =
+    lookup.error instanceof ApiError && lookup.error.code === 'not_on_your_account'
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -114,11 +119,16 @@ export function OrderLookupPage() {
           </div>
           <div className="card__body">
             <form className="stack" onSubmit={submit} noValidate aria-label="Find your order">
-              {lookup.isError && (
-                <Alert tone="danger" title="Order not found">
-                  {getErrorMessage(lookup.error)} Check both fields and try again.
-                </Alert>
-              )}
+              {lookup.isError &&
+                (notOnAccount ? (
+                  <Alert tone="danger" title="Not on your account">
+                    {getErrorMessage(lookup.error)}
+                  </Alert>
+                ) : (
+                  <Alert tone="danger" title="Order not found">
+                    {getErrorMessage(lookup.error)} Check both fields and try again.
+                  </Alert>
+                ))}
               <TextField
                 label="Order number"
                 name="orderNumber"
@@ -135,6 +145,7 @@ export function OrderLookupPage() {
                 autoComplete="email"
                 placeholder="you@example.com"
                 value={email}
+                readOnly={Boolean(customer)}
                 error={errors.email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -142,12 +153,16 @@ export function OrderLookupPage() {
                 {!lookup.isPending && <Icon name="search" size={16} />}
                 Find order
               </Button>
-              {customer && (
-                <p className="fine-print">
-                  Signed in as {customer.name}.{' '}
-                  <Link to="/account">See all your orders and returns</Link>
-                </p>
-              )}
+              <AccountEmailNote
+                customer={customer}
+                onSignIn={signInGate.signIn}
+                onSignOut={() => {
+                  signOut()
+                  lookup.reset()
+                }}
+              >
+                <Link to="/account">See all your orders and returns</Link>
+              </AccountEmailNote>
             </form>
             {signInGate.dialog}
 

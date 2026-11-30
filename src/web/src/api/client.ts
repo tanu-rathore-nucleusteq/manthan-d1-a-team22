@@ -14,9 +14,12 @@ export function apiAssetUrl(path: string): string {
   return /^https?:\/\//.test(path) ? path : `${apiBaseUrl}${path}`
 }
 
-/** The signed-in customer's own routes take the customer token; every other call the staff one. */
+/**
+ * Customer routes (account, orders, returns) take the customer token; every other call the staff
+ * one. Signed in, the API refuses an order or return that isn't on the customer's account.
+ */
 const isCustomerCall = (request: Request) =>
-  /\/api\/v1\/me(\/|$)/.test(new URL(request.url, window.location.origin).pathname)
+  /\/api\/v1\/(me|orders|returns)(\/|$)/.test(new URL(request.url, window.location.origin).pathname)
 
 const authHeader: Middleware = {
   onRequest({ request }) {

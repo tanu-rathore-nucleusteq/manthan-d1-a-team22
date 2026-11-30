@@ -5,7 +5,8 @@ import { SignInDialog } from './SignInDialog'
 
 /**
  * Before a customer who isn't signed in continues, offer to sign in once. Whether they sign in
- * or carry on without an account, the flow then resumes exactly as before. Render `dialog`.
+ * or carry on without an account, the flow then resumes exactly as before. `signIn` opens the
+ * same dialog on request, for a customer who carried on without an account. Render `dialog`.
  */
 export function useSignInGate(email: string) {
   const { customer, guest, continueAsGuest } = useCustomerAuth()
@@ -15,6 +16,8 @@ export function useSignInGate(email: string) {
     if (customer || guest) next()
     else setPending(() => next)
   }
+
+  const signIn = () => setPending(() => () => {})
 
   const resume = () => {
     pending?.()
@@ -34,5 +37,5 @@ export function useSignInGate(email: string) {
     />
   )
 
-  return { gate, dialog }
+  return { gate, signIn, dialog }
 }
