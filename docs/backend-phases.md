@@ -40,9 +40,9 @@ Goal: the manager's screens on real data, one error shape, traceable logs, and a
 
 ## Phase 3: observability and hardening
 
-- [ ] Metrics on `/metrics` for the API and the gateway: refund success and failure counts, gateway latency, request rates
-- [ ] Prometheus and Grafana in Docker Compose with a provisioned dashboard and alert rules (refund success below 95%, gateway latency high, database down)
-- [ ] A "Live metrics" button on the manager dashboard that opens Grafana in a new tab
+- [x] Metrics on `/metrics` for the API and the gateway: refund success and failure counts, gateway latency, request rates
+- [x] Prometheus and Grafana in Docker Compose with a provisioned dashboard and alert rules (refund success below 90%, gateway errors, gateway slow, gateway down, API down), tested with promtool in CI and in a gateway-down drill (`docs/runbook.md`). A database-down alert needs a Postgres exporter; until then readiness (`/health/ready`) reports it
+- [x] A "Refunds and gateway health" button on the manager dashboard that opens Grafana in a new tab
 - [ ] Regenerate `src/web/package-lock.json` on Linux, then switch CI and the web Dockerfile back to `npm ci`
 - [ ] Send staff to the login page when a token expires (401)
 - [ ] Align the web app's reason codes with the API (`size`, `changed_mind`, `quality`) instead of mapping them in `httpBackend.ts`
