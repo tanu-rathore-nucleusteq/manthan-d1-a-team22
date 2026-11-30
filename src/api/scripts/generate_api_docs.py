@@ -99,6 +99,13 @@ TAG_ROLES = {
 ROUTE_ROLES = {
     ("GET", "/api/v1/warehouse/returns/{return_code}"): "Warehouse agent, finance reviewer",
 }
+# Customer routes that also take an optional customer token: signed in, the order or return must
+# be on that account (403 otherwise); a missing, expired or staff token means a guest.
+OPTIONAL_SIGN_IN = {
+    ("POST", "/api/v1/orders/lookup"),
+    ("POST", "/api/v1/returns"),
+    ("GET", "/api/v1/returns/{return_code}"),
+}
 
 # Sample values for examples, chosen by field name.
 SAMPLES: dict[str, Any] = {
@@ -262,6 +269,8 @@ def json_block(value: Any) -> str:
 
 
 def access_of(method: str, path: str, op: dict) -> str:
+    if (method.upper(), path) in OPTIONAL_SIGN_IN:
+        return "Customer (no login; sign-in optional)"
     if not op.get("security"):
         return "Customer (no login)" if op["tags"][0].startswith("customer") else "Public"
     route_roles = ROUTE_ROLES.get((method.upper(), path))
@@ -340,7 +349,7 @@ def render_operation(method: str, path: str, op: dict, components: dict) -> list
             meaning = "Success"
             success_example = example(schema, components) if schema else None
         rows[int(code)] = f"| {code} | {meaning} | {body_type} |"
-    if op.get("security"):
+    if op.get("security") and (method.upper(), path) not in OPTIONAL_SIGN_IN:
         rows[401] = f"| 401 | No or invalid bearer token | {detail} |"
         rows[403] = f"| 403 | Signed in with another role | {detail} |"
     if (method, path) not in IMPLEMENTED:

@@ -58,6 +58,18 @@ class TooManyLoginAttemptsError(DomainError):
         )
 
 
+class NotOnYourAccountError(DomainError):
+    """A signed-in customer used the details of an order or return that belongs to someone else."""
+
+    code = "not_on_your_account"
+
+    def __init__(self, what: str = "order") -> None:
+        super().__init__(
+            f"This {what} isn't on the account you're signed in with. Sign out to use another "
+            "email."
+        )
+
+
 class InvalidDateRangeError(DomainError):
     code = "invalid_date_range"
 

@@ -1516,6 +1516,15 @@ export interface operations {
                     "application/json": components["schemas"]["OrderLookupResponse"];
                 };
             };
+            /** @description Signed in, but the order belongs to another customer */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description No order matches this number and email */
             404: {
                 headers: {
@@ -1556,6 +1565,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReturnDetailResponse"];
+                };
+            };
+            /** @description Signed in, but the order belongs to another customer */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description No order matches this number and email */
@@ -1662,6 +1680,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReturnDetailResponse"];
+                };
+            };
+            /** @description Signed in, but the return belongs to another customer */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description No return matches this code and email */

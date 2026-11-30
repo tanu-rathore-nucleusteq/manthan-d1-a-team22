@@ -57,10 +57,10 @@ A `422` validation body looks like this:
 | 3 | POST | [`/api/v1/auth/login`](#op-post-api-v1-auth-login) | Sign in and receive a JWT | Public | Done |
 | 4 | GET | [`/api/v1/auth/me`](#op-get-api-v1-auth-me) | The signed-in user and role | Any staff role | Done |
 | 5 | POST | [`/api/v1/auth/customer/login`](#op-post-api-v1-auth-customer-login) | Customer sign-in with the order email; the token works on the /me routes only | Public | Done |
-| 6 | POST | [`/api/v1/orders/lookup`](#op-post-api-v1-orders-lookup) | Find an order and explain which items can be returned | Customer (no login) | Done |
-| 7 | POST | [`/api/v1/returns`](#op-post-api-v1-returns) | Request a return for one or more items | Customer (no login) | Done |
+| 6 | POST | [`/api/v1/orders/lookup`](#op-post-api-v1-orders-lookup) | Find an order and explain which items can be returned | Customer (no login; sign-in optional) | Done |
+| 7 | POST | [`/api/v1/returns`](#op-post-api-v1-returns) | Request a return for one or more items | Customer (no login; sign-in optional) | Done |
 | 8 | POST | [`/api/v1/returns/{return_code}/photo`](#op-post-api-v1-returns-return-code-photo) | Upload a photo of one returned item (JPEG or PNG, stored locally) | Customer (no login) | Done |
-| 9 | GET | [`/api/v1/returns/{return_code}`](#op-get-api-v1-returns-return-code) | Return details | Customer (no login) | Done |
+| 9 | GET | [`/api/v1/returns/{return_code}`](#op-get-api-v1-returns-return-code) | Return details | Customer (no login; sign-in optional) | Done |
 | 10 | GET | [`/api/v1/returns/{return_code}/timeline`](#op-get-api-v1-returns-return-code-timeline) | Status timeline: Requested → … → Refunded or Rejected | Customer (no login) | Done |
 | 11 | GET | [`/api/v1/returns/{return_code}/label`](#op-get-api-v1-returns-return-code-label) | Mock return label with a QR code | Customer (no login) | Done |
 | 12 | GET | [`/api/v1/returns/{return_code}/label.pdf`](#op-get-api-v1-returns-return-code-label.pdf) | The return label as a printable PDF (A6) | Customer (no login) | Done |
@@ -231,7 +231,7 @@ Example response:
 
 Find an order and explain which items can be returned
 
-**Access:** Customer (no login) · **Status:** Implemented
+**Access:** Customer (no login; sign-in optional) · **Status:** Implemented
 
 **Request body:** [`OrderLookupRequest`](#model-orderlookuprequest)
 
@@ -245,6 +245,7 @@ Find an order and explain which items can be returned
 | Status | Meaning | Body |
 | --- | --- | --- |
 | 200 | Success | [`OrderLookupResponse`](#model-orderlookupresponse) |
+| 403 | Signed in, but the order belongs to another customer | [`ErrorResponse`](#model-errorresponse) |
 | 404 | No order matches this number and email | [`ErrorResponse`](#model-errorresponse) |
 | 422 | Validation Error | [`HTTPValidationError`](#model-httpvalidationerror) |
 
@@ -276,7 +277,7 @@ Example response:
 
 Request a return for one or more items
 
-**Access:** Customer (no login) · **Status:** Implemented
+**Access:** Customer (no login; sign-in optional) · **Status:** Implemented
 
 **Request body:** [`CreateReturnRequest`](#model-createreturnrequest)
 
@@ -299,6 +300,7 @@ Request a return for one or more items
 | Status | Meaning | Body |
 | --- | --- | --- |
 | 201 | Success | [`ReturnDetailResponse`](#model-returndetailresponse) |
+| 403 | Signed in, but the order belongs to another customer | [`ErrorResponse`](#model-errorresponse) |
 | 404 | No order matches this number and email | [`ErrorResponse`](#model-errorresponse) |
 | 409 | An item is already in an open return (for example a double submit) | [`ErrorResponse`](#model-errorresponse) |
 | 422 | An item is not eligible; the reason is in the message | [`ErrorResponse`](#model-errorresponse) |
@@ -377,7 +379,7 @@ Example response:
 
 Return details
 
-**Access:** Customer (no login) · **Status:** Implemented
+**Access:** Customer (no login; sign-in optional) · **Status:** Implemented
 
 | Parameter | In | Type | Required | Rules |
 | --- | --- | --- | --- | --- |
@@ -387,6 +389,7 @@ Return details
 | Status | Meaning | Body |
 | --- | --- | --- |
 | 200 | Success | [`ReturnDetailResponse`](#model-returndetailresponse) |
+| 403 | Signed in, but the return belongs to another customer | [`ErrorResponse`](#model-errorresponse) |
 | 404 | No return matches this code and email | [`ErrorResponse`](#model-errorresponse) |
 | 422 | Validation Error | [`HTTPValidationError`](#model-httpvalidationerror) |
 

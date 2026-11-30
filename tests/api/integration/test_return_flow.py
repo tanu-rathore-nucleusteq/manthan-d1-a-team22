@@ -570,6 +570,66 @@ def test_my_returns_show_the_refund_once_it_is_paid(client, world):
     assert returns[0]["refund_total"] == "1500.00"
 
 
+def test_signed_in_customer_is_refused_another_customers_order_and_return(client, world):
+    asha = world.customer(with_account=True)
+    rohan = world.customer(with_account=True)
+    rohans = world.order(rohan, 5, ("Apparel", "1200.00", 1), ("Apparel", "800.00", 1))
+    first, second = world.order_item_ids(rohans)
+    code = create_return(client, rohans, rohan.email, [first]).json()["return_code"]
+    as_asha = customer_headers(client, asha)
+
+    lookup = client.post(
+        "/api/v1/orders/lookup",
+        json={"order_number": rohans.order_number, "email": rohan.email},
+        headers=as_asha,
+    )
+    created = client.post(
+        "/api/v1/returns",
+        json={
+            "order_number": rohans.order_number,
+            "email": rohan.email,
+            "items": [{"order_item_id": second, "reason": "damaged"}],
+            "refund_method": "original_payment",
+        },
+        headers=as_asha,
+    )
+    tracked = client.get(
+        f"/api/v1/returns/{code}", headers={**as_asha, "X-Customer-Email": rohan.email}
+    )
+
+    for response in (lookup, created, tracked):
+        assert response.status_code == 403
+        assert response.json()["code"] == "not_on_your_account"
+    assert "Sign out to use another email" in lookup.json()["message"]
+    rohans_returns = world.db.scalars(
+        select(ReturnRequest).where(ReturnRequest.customer_id == rohan.customer_id)
+    ).all()
+    assert len(rohans_returns) == 1
+
+
+def test_order_details_alone_still_work_without_a_customer_token(client, world):
+    asha = world.customer(with_account=True)
+    rohan = world.customer()
+    rohans = world.order(rohan, 5, ("Apparel", "1200.00", 1))
+    body = {"order_number": rohans.order_number, "email": rohan.email}
+    staff = staff_headers(client, world, Role.WAREHOUSE_AGENT)
+
+    as_guest = client.post("/api/v1/orders/lookup", json=body)
+    with_staff_token = client.post("/api/v1/orders/lookup", json=body, headers=staff)
+    with_bad_token = client.post(
+        "/api/v1/orders/lookup", json=body, headers={"Authorization": "Bearer not-a-token"}
+    )
+    ashas = world.order(asha, 5, ("Apparel", "500.00", 1))
+    own = client.post(
+        "/api/v1/orders/lookup",
+        json={"order_number": ashas.order_number, "email": asha.email},
+        headers=customer_headers(client, asha),
+    )
+
+    assert as_guest.status_code == with_staff_token.status_code == with_bad_token.status_code == 200
+    assert own.status_code == 200
+
+
 def test_wrong_password_and_email_without_account_get_the_same_401(client, world):
     with_account = world.customer(with_account=True)
     without_account = world.customer()

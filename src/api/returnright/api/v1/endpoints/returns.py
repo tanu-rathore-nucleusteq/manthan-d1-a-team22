@@ -6,7 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, Form, Response, UploadFile, status
 
-from returnright.api.deps import CustomerEmail, ReturnCode, ReturnServiceDep
+from returnright.api.deps import CustomerEmail, OptionalCustomer, ReturnCode, ReturnServiceDep
 from returnright.dtos.base import EMAIL_PATTERN
 from returnright.dtos.requests.returns import CreateReturnRequest, CustomerProofRequest
 from returnright.dtos.responses.common import ErrorResponse
@@ -28,6 +28,10 @@ NOT_FOUND = {404: {"model": ErrorResponse, "description": "No return matches thi
     status_code=status.HTTP_201_CREATED,
     summary="Request a return for one or more items",
     responses={
+        403: {
+            "model": ErrorResponse,
+            "description": "Signed in, but the order belongs to another customer",
+        },
         404: {"model": ErrorResponse, "description": "No order matches this number and email"},
         409: {
             "model": ErrorResponse,
@@ -39,8 +43,10 @@ NOT_FOUND = {404: {"model": ErrorResponse, "description": "No return matches thi
         },
     },
 )
-def create_return(payload: CreateReturnRequest, service: ReturnServiceDep) -> ReturnDetailResponse:
-    return service.create(payload)
+def create_return(
+    payload: CreateReturnRequest, service: ReturnServiceDep, customer: OptionalCustomer
+) -> ReturnDetailResponse:
+    return service.create(payload, customer)
 
 
 @router.post(
@@ -68,12 +74,21 @@ def upload_photo(
     "/{return_code}",
     response_model=ReturnDetailResponse,
     summary="Return details",
-    responses=NOT_FOUND,
+    responses={
+        **NOT_FOUND,
+        403: {
+            "model": ErrorResponse,
+            "description": "Signed in, but the return belongs to another customer",
+        },
+    },
 )
 def get_return(
-    return_code: ReturnCode, email: CustomerEmail, service: ReturnServiceDep
+    return_code: ReturnCode,
+    email: CustomerEmail,
+    service: ReturnServiceDep,
+    customer: OptionalCustomer,
 ) -> ReturnDetailResponse:
-    return service.detail(return_code, email)
+    return service.detail(return_code, email, customer)
 
 
 @router.get(

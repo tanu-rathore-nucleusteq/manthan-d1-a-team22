@@ -100,7 +100,7 @@ VALID_RETURN = {
 
 
 class NoOrderReturns:
-    def create(self, _payload):
+    def create(self, _payload, _customer):
         raise OrderNotFoundError()
 
 

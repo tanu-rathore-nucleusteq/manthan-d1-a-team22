@@ -340,6 +340,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but the order belongs to another customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "No order matches this number and email",
             "content": {
@@ -360,7 +370,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/returns": {
@@ -387,6 +402,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReturnDetailResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but the order belongs to another customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -421,7 +446,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/returns/{return_code}/photo": {
@@ -508,6 +538,11 @@
         ],
         "summary": "Return details",
         "operationId": "get_return_api_v1_returns__return_code__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "return_code",
@@ -548,6 +583,16 @@
           },
           "404": {
             "description": "No return matches this code and email",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but the return belongs to another customer",
             "content": {
               "application/json": {
                 "schema": {

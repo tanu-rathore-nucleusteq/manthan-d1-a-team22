@@ -245,3 +245,21 @@ def get_current_customer(
 
 
 SignedInCustomer = Annotated[CurrentCustomer, Depends(get_current_customer)]
+
+
+def get_optional_customer(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    settings: AppSettings,
+) -> CurrentCustomer | None:
+    """The signed-in customer on the order and return routes, or None for a guest. Signing in is
+    optional there, so a missing, expired or staff token means a guest, never an error.
+    """
+    if credentials is None:
+        return None
+    try:
+        return decode_customer_token(credentials.credentials, settings)
+    except jwt.InvalidTokenError:
+        return None
+
+
+OptionalCustomer = Annotated[CurrentCustomer | None, Depends(get_optional_customer)]

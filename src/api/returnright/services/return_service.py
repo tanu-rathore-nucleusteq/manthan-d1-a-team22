@@ -21,6 +21,7 @@ from returnright.core.exceptions import (
 from returnright.domain.customer_flags import check_frequent_returner, window_starts_on
 from returnright.domain.enums import ReturnStatus
 from returnright.dtos.internal.audit import Actor
+from returnright.dtos.internal.auth import CurrentCustomer
 from returnright.dtos.requests.returns import CreateReturnRequest
 from returnright.dtos.responses.returns import (
     PhotoUploadResponse,
@@ -38,7 +39,7 @@ from returnright.repositories.order_repository import OrderRepository
 from returnright.repositories.return_repository import ReturnRepository
 from returnright.services.audit_service import AuditTrail, ReturnTransitions
 from returnright.services.label_service import label_pdf, qr_svg
-from returnright.services.order_service import decide_items
+from returnright.services.order_service import decide_items, ensure_on_account
 from returnright.services.storage_service import PhotoStorage
 from returnright.utils.clock import Clock
 from returnright.utils.ids import new_return_code
@@ -62,10 +63,13 @@ class ReturnService:
 
     # --- create ------------------------------------------------------------------------------
 
-    def create(self, payload: CreateReturnRequest) -> ReturnDetailResponse:
+    def create(
+        self, payload: CreateReturnRequest, customer: CurrentCustomer | None = None
+    ) -> ReturnDetailResponse:
         order = self._orders.find_by_number_and_email(payload.order_number, payload.email)
         if order is None:
             raise OrderNotFoundError()
+        ensure_on_account(order, customer)
 
         order_items = {item.order_item_id: item for item in order.items}
         requested_ids = [item.order_item_id for item in payload.items]
@@ -167,8 +171,12 @@ class ReturnService:
 
     # --- read --------------------------------------------------------------------------------
 
-    def detail(self, code: str, email: str) -> ReturnDetailResponse:
-        return self._detail(self._owned(code, email))
+    def detail(
+        self, code: str, email: str, customer: CurrentCustomer | None = None
+    ) -> ReturnDetailResponse:
+        return_request = self._owned(code, email)
+        ensure_on_account(return_request, customer)
+        return self._detail(return_request)
 
     def timeline(self, code: str, email: str) -> list[StatusEventResponse]:
         return_request = self._owned(code, email)
