@@ -56,6 +56,11 @@ cd tests/e2e; npm install; npx playwright test             # UI cases (starts th
 | E2E-32 | Audit log | One `STATUS_CHANGE` row per transition, in order | `test_every_status_change_writes_one_audit_row` |
 | E2E-33 | Ledger matches paid refunds | `v_ledger_check` returns 0 rows after grade C and store-credit flows | `test_ledger_matches_every_paid_refund_after_mixed_flows` |
 | E2E-34 | Label and inspection completeness | Label has a QR code and the warehouse address; an inspection that skips an item is refused (422 `inspection_mismatch`) | `test_label_has_a_qr_code_and_the_warehouse_address`, `test_inspection_must_grade_every_item` |
+| E2E-35 | Label PDF | The owner gets a one-page PDF (`return-label-<code>.pdf`); another email gets 404. It downloads by itself the first time the label appears | `test_label_pdf_downloads_for_the_owner_and_is_hidden_from_other_emails`, `test_label_service.py` · **UI** `customer-return.spec.ts` |
+| E2E-36 | Signed-in customer sees only their own data | Two customers with orders and returns; A signs in | `/me/orders` lists A's orders with returnable counts; `/me/returns` lists A's return only; refund status `paid` once paid | `test_signed_in_customer_sees_only_their_own_orders_and_returns`, `test_my_returns_show_the_refund_once_it_is_paid` · **UI** `customer-return.spec.ts` |
+| E2E-37 | Customer and staff tokens never pass for each other | Customer token on staff routes; staff token on `/me` | 401 both ways | `test_customer_token_on_a_staff_route_is_401`, `test_account_routes_refuse_no_token_and_staff_tokens_with_401` |
+| E2E-38 | Customer sign-in failures | Wrong password, email without an account, then 5 wrong passwords | Same 401 "Wrong email or password." for both; the 6th try is 429 `too_many_login_attempts` | `test_wrong_password_and_email_without_account_get_the_same_401`, `test_sixth_sign_in_after_five_wrong_passwords_is_refused_with_429` · **UI** `customer-return.spec.ts` |
+| E2E-39 | Sign-in is optional | A guest presses Find order or Track return | The popup appears once; "Continue without signing in" continues as before | **UI** `customer-return.spec.ts` (every guest test) |
 
 ## Not testable yet
 

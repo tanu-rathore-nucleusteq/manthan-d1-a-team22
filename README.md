@@ -50,6 +50,10 @@ Customer: email `asha.verma@example.com` with these orders.
 | `ORD-DEMO-10` | Mixed basket: the shirt is allowed, the phone is refused with a reason |
 | `ORD-DEMO-11` (`rohan.mehta@example.com`) | The 4th return in 30 days flags the customer |
 
+The first time a return's label appears, its PDF downloads by itself; the label page also has a **Download PDF** button.
+
+Signing in is optional for customers. When a guest presses **Find order** or **Track return**, a popup offers to sign in or to continue without signing in. The two demo customers, `asha.verma@example.com` and `rohan.mehta@example.com`, have accounts with the same password as staff (`change-me-demo`). **My account** then lists every order with how many items can still be returned, and every return with its refund status. Choosing an order fills in the return form. See [ADR-002](docs/adr/0002-optional-customer-accounts.md).
+
 To reset the demo data, run `docker compose exec api python -m scripts.seed`.
 
 ## Business rules (enforced by the API, each with tests)
@@ -85,6 +89,6 @@ The same checks run on every push and pull request (`.github/workflows/ci.yml`).
 ## Documentation
 
 - [Frontend API guide](docs/frontend-api-guide.md) and the [generated API reference](docs/api.md)
-- [Low-level design](docs/lld.md) and [ADR-001: refund idempotency](docs/adr/0001-refund-idempotency.md)
+- [Low-level design](docs/lld.md), [ADR-001: refund idempotency](docs/adr/0001-refund-idempotency.md) and [ADR-002: optional customer accounts](docs/adr/0002-optional-customer-accounts.md)
 - [Runbook for the SRE drill](docs/runbook.md)
 - [Implementation plan](docs/implementation-plan.md), [backend phases](docs/backend-phases.md) and [end-to-end test cases](docs/e2e-test-cases.md)
