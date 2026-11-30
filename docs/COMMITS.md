@@ -1,12 +1,31 @@
 # Commit Log
 
-All commits on branch `feature/prompt-library`, newest first (108 total).
+All commits on branch `feature/accounts-label-pdf-observability`, newest first (127 total).
 Regenerated automatically by `.githooks/post-commit`. Do not edit by hand.
 
 | # | Commit | Date | Author | Message |
 |---|--------|------|--------|---------|
-| 108 | `4f58b2d` | 2026-11-20 19:07 | Akash Ping | docs: add the design-decision and delivery-tracker prompts |
-| 107 | `12c24ac` | 2026-11-20 19:05 | Akash Ping | docs: add the prompt library for feature implementation |
+| 127 | `787893b` | 2026-11-30 14:12 | Akash Ping | docs: cover customer accounts in the sign-in guide and add the latest prompts |
+| 126 | `f463ae5` | 2026-11-20 19:18 | Akash Ping | docs: add the sign-in and new user guide with test credentials |
+| 125 | `ccce971` | 2026-11-20 19:11 | Akash Ping | docs: add the curated commit history and refresh the commit log |
+| 124 | `4776e3f` | 2026-11-20 19:07 | Akash Ping | docs: add the design-decision and delivery-tracker prompts |
+| 123 | `22e9742` | 2026-11-20 19:05 | Akash Ping | docs: add the prompt library for feature implementation |
+| 122 | `cfabb4f` | 2026-11-30 13:28 | Akash Ping | docs: add a runbook section per alert and the gateway drill log |
+| 121 | `0c2566f` | 2026-11-30 13:28 | Akash Ping | feat: link the manager dashboard to the Grafana dashboard |
+| 120 | `4eee484` | 2026-11-30 13:28 | Akash Ping | feat: add a drill script that sends refunds through the running API |
+| 119 | `670240b` | 2026-11-30 13:28 | Akash Ping | ci: check the Prometheus config and test the alert rules |
+| 118 | `0443953` | 2026-11-30 13:28 | Akash Ping | feat: add Prometheus alert rules and a Grafana dashboard to Docker Compose |
+| 117 | `96c5159` | 2026-11-30 13:28 | Akash Ping | fix: create every metric series at zero so the first failures raise the alert |
+| 116 | `553bfe9` | 2026-11-30 13:08 | Akash Ping | feat: expose refund, gateway and request metrics for Prometheus |
+| 115 | `fb9c74d` | 2026-11-30 12:37 | Akash Ping | docs: record optional customer accounts and the label PDF (ADR-002) |
+| 114 | `e8deb21` | 2026-11-30 12:36 | Akash Ping | test: cover the sign-in popup, account page and label PDF download end to end |
+| 113 | `22e6f33` | 2026-11-30 12:36 | Akash Ping | feat: add the optional customer sign-in popup, account page and label PDF download |
+| 112 | `42b32b9` | 2026-11-30 12:11 | Akash Ping | docs: regenerate the API reference for customer accounts and the label PDF |
+| 111 | `05abb82` | 2026-11-30 12:11 | Akash Ping | feat: let customers sign in to see their orders and returns |
+| 110 | `3aa7d51` | 2026-11-30 12:00 | Akash Ping | feat: serve the return label as a printable PDF |
+| 109 | `4f3b647` | 2026-11-30 11:41 | Akash Ping | fix: give the return label's QR code an SVG namespace so browsers draw it |
+| 108 | `9e7d09d` | 2026-11-20 19:17 | Anil-Vishwakarma-NT | Merge pull request #20 from tanu-rathore-nucleusteq/feature/test-coverage-gaps |
+| 107 | `a593a94` | 2026-11-20 19:10 | Anil Vishwakarma | test: cover gateway client, races, validation edges and dashboard parts |
 | 106 | `6c26a62` | 2026-11-20 19:05 | tanu-nucleusteq | Merge pull request #19 from tanu-rathore-nucleusteq/feature/user-interface |
 | 105 | `2305a00` | 2026-11-20 19:02 | tanu-rathore02 | Merge origin/main and create staff accounts from the signup page |
 | 104 | `7865552` | 2026-11-20 18:51 | Akash Ping | Merge pull request #18 from tanu-rathore-nucleusteq/feature/one-command-setup |
