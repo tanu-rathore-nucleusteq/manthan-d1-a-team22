@@ -6,7 +6,7 @@ How customers and staff get into ReturnRight, how a manager sets up a new staff 
 
 | User | Signs in? | How they get in |
 | --- | --- | --- |
-| Customer | No | Order number plus the email on the order. Nothing to register. |
+| Customer | Optional | Order number plus the email on the order always works. The demo customers can also sign in with email and password to see all their orders and returns in **My account**. |
 | Warehouse agent | Yes | Username and password, created by an operations manager |
 | Finance reviewer | Yes | Username and password, created by an operations manager |
 | Operations manager | Yes | Username and password, created by another manager or by the seed data |
@@ -37,9 +37,18 @@ The password is `DEMO_PASSWORD` in `.env` (default `change-me-demo`). If you cha
 
 Accounts created in mock mode live in the browser tab only and disappear on reload.
 
-### Customers
+### Customer accounts (optional)
 
-No password. On the home page choose **Start a return** or **Track a return** and enter:
+| Email | Password | Mock mode password |
+| --- | --- | --- |
+| `asha.verma@example.com` | `change-me-demo` (`DEMO_PASSWORD`) | `demo1234` |
+| `rohan.mehta@example.com` | `change-me-demo` (`DEMO_PASSWORD`) | `demo1234` |
+
+Only these two seeded customers have an account; every other customer uses the order number and email. In mock mode every demo customer signs in with `demo1234`. See [ADR-002](adr/0002-optional-customer-accounts.md) for why.
+
+### Customer orders
+
+No password needed. On the home page choose **Start a return** or **Track a return** and enter:
 
 | Email | Order | What it shows |
 | --- | --- | --- |
@@ -66,6 +75,15 @@ Use these when testing the sign-up flow (they don't exist until you create them)
 | Priya Shah | `priya@example.com` | Warehouse agent | `Welcome2026x` | `priya` |
 | Karan Mehra | `karan@example.com` | Finance reviewer | `Welcome2026x` | `karan` |
 | Neha Gupta | `neha@example.com` | Operations manager | `Welcome2026x` | `neha` |
+
+## Sign in as a customer
+
+1. On **Start a return** or **Track a return**, fill in the form and press **Find order** or **Track return**.
+2. If you aren't signed in, a popup offers to sign in. Enter your email and password and click **Sign in**, or click **Continue without signing in**. Either way the flow carries on as before, and the popup isn't shown again in that tab.
+3. Signed in, open **My account**. It lists every order with how many items can still be returned, and every return with its status and refund status.
+4. Click **Return items** on an order: the order number and email are filled in, and **Find order** goes straight to the return form. Click a return to see its status, or **Label** to open its label.
+
+The customer session lasts 30 minutes. **Sign out** is on the My account page. After 5 wrong passwords for one email, sign-in for that email is locked for 15 minutes; the order number and email still work.
 
 ## Sign in as staff
 
@@ -143,6 +161,9 @@ Useful for scripts and for testing in Swagger at http://localhost:8000/docs.
 | "You don't have access to this page" | Your role can't use that screen (for example finance on the warehouse queue) | Use **Go to your work queue**, or sign in with the right role |
 | Customer: "We couldn't find an order" | Order number and email don't match | Check both; the email must be the one on the order |
 | Customer: the order is already returned | Demo orders can be returned once | Reset the data: `docker compose exec api python -m scripts.seed` |
+| Customer: **Wrong email or password.** | Only the two demo customers have accounts, or the password is wrong | Sign in as `asha.verma@example.com`, or click **Continue without signing in** |
+| Customer: **Too many wrong passwords** | 5 wrong passwords for that email in 15 minutes | Wait 15 minutes, or carry on with the order number and email |
+| Customer: My account asks you to sign in again | The 30-minute customer session ended | Sign in again |
 
 ## Security notes
 
@@ -150,4 +171,5 @@ Useful for scripts and for testing in Swagger at http://localhost:8000/docs.
 - A wrong username and a wrong password get the same answer, so the sign-in page doesn't reveal which accounts exist.
 - Every staff request carries a signed token (JWT) with the user's role, checked on every call.
 - Customers prove ownership with the order number and email; return codes are random and can't be guessed.
+- A signed-in customer gets a separate token that works only on their own account pages. Staff screens refuse it, and the account pages refuse staff tokens.
 - The credentials in this guide are dummy values for local testing. Change `DEMO_PASSWORD` and `JWT_SECRET` in `.env` before anyone else uses the app.

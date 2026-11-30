@@ -32,6 +32,9 @@ These are the prompts that built and planned ReturnRight, the Track A returns an
 | 16 | Architecture | [Registration analysis](#16-registration-analysis) | Decision: no self sign-up |
 | 17 | Development | [Staff account management](#17-staff-account-management) | Staff API, Team page, tests |
 | 18 | Planning | [Stories, features and test-case tracker](#18-stories-features-and-test-case-tracker) | Delivery tracker workbook |
+| 19 | Testing | [QR code not showing on the label](#19-qr-code-not-showing-on-the-label) | SVG namespace fix and tests |
+| 20 | Development | [Label PDF and optional customer accounts](#20-label-pdf-and-optional-customer-accounts) | Label PDF, sign-in popup, My account, ADR-002 |
+| 21 | Support (SRE) | [Metrics, dashboard, alerts and runbook](#21-metrics-dashboard-alerts-and-runbook) | Prometheus, Grafana, alert rules, runbook, drill |
 
 ---
 
@@ -382,6 +385,57 @@ every task. Divide the tasks equally between the four.
 
 Constraints: Professional but not overkill. Publish it as a shared artifact that
 downloads as Excel.
+```
+
+## 19. QR code not showing on the label
+
+**Phase:** Testing · **Output:** `services/label_service.py` returns a standalone SVG; `tests/api/unit/test_label_service.py`
+
+```text
+Context: On the live app, the label page for return RR-5SUBF3PA shows a broken image
+where the QR code should be (screenshot attached). It works in mock mode.
+
+Task: Find why the QR code is not generated and fix it.
+
+Done when: the label page shows the QR code against the real API, a test guards the
+cause, and the full suite passes.
+```
+
+## 20. Label PDF and optional customer accounts
+
+**Phase:** Development · **Output:** `GET /returns/{code}/label.pdf`, `POST /auth/customer/login`, `GET /me`, `/me/orders`, `/me/returns`, the sign-in popup, the My account page, ADR-002 and tests
+
+```text
+Run a council on this first: five advisors with different angles, an anonymous peer
+review, then a chairman's verdict.
+
+Task:
+1. When the QR label is generated for the first time, download it as a PDF
+   automatically.
+2. Add customer login. The flow stays the same: the customer enters the order number
+   and email, and on continue, if they are not signed in, a login popup opens. After
+   signing in, the flow continues as today. Same for tracking a return.
+3. A signed-in customer gets a page listing every order they can still return and every
+   return with its refund status. Clicking an order fills in the order number, and the
+   current flow continues without asking to sign in again.
+
+Constraints: Commit everything on one fix branch; don't push yet.
+```
+
+## 21. Metrics, dashboard, alerts and runbook
+
+**Phase:** Support (SRE) · **Output:** `/metrics` on the API and gateway, `deploy/prometheus` (rules and promtool tests), `deploy/grafana` (dashboard), Prometheus and Grafana in Compose, `scripts/drill_refunds.py`, `docs/runbook.md` and a drill log
+
+```text
+Context: the Track A use case document (attached), Support (SRE) phase: metrics for
+refund success rate and gateway latency, a dashboard, an alert and a runbook. Claude
+drafts the runbook and a first alert rule; the team tests it by breaking the gateway.
+
+Task: Implement the SRE part and create the runbook. Explain what a runbook is first.
+
+Done when: Prometheus and Grafana start with Docker Compose, the alert fires when the
+gateway is broken on purpose and clears after the runbook steps, and the drill is
+recorded.
 ```
 
 ---
