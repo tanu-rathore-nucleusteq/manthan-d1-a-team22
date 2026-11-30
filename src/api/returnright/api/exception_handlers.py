@@ -33,6 +33,7 @@ from returnright.core.exceptions import (
     ReturnNotFoundError,
     StaffLoginTakenError,
     StaffNotFoundError,
+    TooManyLoginAttemptsError,
 )
 from returnright.core.logging import request_id_var
 from returnright.dtos.responses.common import ErrorResponse, FieldError
@@ -60,6 +61,7 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     RefundNotPayableError: status.HTTP_409_CONFLICT,
     StaffLoginTakenError: status.HTTP_409_CONFLICT,
     CannotDeactivateSelfError: status.HTTP_409_CONFLICT,
+    TooManyLoginAttemptsError: status.HTTP_429_TOO_MANY_REQUESTS,
 }
 
 CODE_BY_HTTP_STATUS = {

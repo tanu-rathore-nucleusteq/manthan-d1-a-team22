@@ -16,6 +16,8 @@ class Customer(Base):
     email: Mapped[str] = mapped_column(String(255))  # unique on lower(email) in the schema
     phone: Mapped[str | None] = mapped_column(String(20))
     is_flagged: Mapped[bool] = mapped_column(default=False)
+    # bcrypt; None means no account, so the customer uses the order number and email only.
+    password_hash: Mapped[str | None] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

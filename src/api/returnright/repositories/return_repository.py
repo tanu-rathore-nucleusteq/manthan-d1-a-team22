@@ -103,6 +103,16 @@ class ReturnRepository:
         )
         return list(self._session.scalars(statement)), total or 0
 
+    def for_customer(self, customer_id: int) -> list[ReturnRequest]:
+        """The customer's returns, newest first."""
+        statement = (
+            select(ReturnRequest)
+            .where(ReturnRequest.customer_id == customer_id)
+            .order_by(ReturnRequest.requested_at.desc(), ReturnRequest.return_id.desc())
+            .options(*detail_options())
+        )
+        return list(self._session.scalars(statement))
+
     def customer_return_dates_since(self, customer_id: int, since: date) -> list[date]:
         """The UTC dates on which the customer requested returns, from `since` on."""
         requested_on = func.date(func.timezone("UTC", ReturnRequest.requested_at))

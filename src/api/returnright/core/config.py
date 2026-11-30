@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(default="change-me-to-a-long-random-string", min_length=16)
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = Field(default=60, ge=1)
+    customer_jwt_expire_minutes: int = Field(default=30, ge=1)
+    # Failed customer sign-ins allowed per email in the window before it is locked
+    login_max_failures: int = Field(default=5, ge=1)
+    login_lockout_minutes: int = Field(default=15, ge=1)
 
     # Mock payment gateway
     gateway_url: str = "http://localhost:8001"
@@ -43,7 +47,7 @@ class Settings(BaseSettings):
         "Dhar, Madhya Pradesh 454775"
     )
 
-    # Seed script: password given to the demo staff users
+    # Seed script: password given to the demo staff users and demo customer accounts
     demo_password: str = Field(default="change-me-demo", min_length=8)
 
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]

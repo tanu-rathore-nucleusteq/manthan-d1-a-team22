@@ -21,3 +21,13 @@ class UserResponse(ResponseDTO):
     user_id: int
     username: str
     role: Role
+
+
+class CustomerTokenResponse(ResponseDTO):
+    """Issued to a customer; it works only on the /me routes."""
+
+    access_token: str
+    token_type: Literal["bearer"] = Field(default="bearer")
+    expires_in: int
+    full_name: str
+    email: str

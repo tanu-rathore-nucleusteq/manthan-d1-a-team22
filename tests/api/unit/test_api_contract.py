@@ -25,6 +25,10 @@ PLANNED_ROUTES = {
     ("GET", "/api/v1/health/ready"),
     ("POST", "/api/v1/auth/login"),
     ("GET", "/api/v1/auth/me"),
+    ("POST", "/api/v1/auth/customer/login"),
+    ("GET", "/api/v1/me"),
+    ("GET", "/api/v1/me/orders"),
+    ("GET", "/api/v1/me/returns"),
     ("POST", "/api/v1/orders/lookup"),
     ("POST", "/api/v1/returns"),
     ("POST", "/api/v1/returns/{return_code}/photo"),
@@ -62,7 +66,7 @@ def test_every_planned_route_is_in_the_openapi_schema():
         for method in operations
     }
     assert published == PLANNED_ROUTES
-    assert len(published) == 31
+    assert len(published) == 35
 
 
 def test_order_lookup_is_implemented():

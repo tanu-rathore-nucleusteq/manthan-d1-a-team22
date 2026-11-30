@@ -1,6 +1,6 @@
 """Queries for customers and their frequent-returner flags."""
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from returnright.models.customer import Customer, CustomerFlag
@@ -12,6 +12,11 @@ class CustomerRepository:
 
     def get(self, customer_id: int) -> Customer | None:
         return self._session.get(Customer, customer_id)
+
+    def find_by_email(self, email: str) -> Customer | None:
+        """Ignores case, like the unique index on lower(email)."""
+        statement = select(Customer).where(func.lower(Customer.email) == email.lower())
+        return self._session.scalars(statement).one_or_none()
 
     def has_open_flag(self, customer_id: int) -> bool:
         statement = select(CustomerFlag.flag_id).where(

@@ -55,6 +55,7 @@ CREATE TABLE customers (
     email        VARCHAR(255)  NOT NULL,
     phone        VARCHAR(20),
     is_flagged   BOOLEAN       NOT NULL DEFAULT FALSE,
+    password_hash VARCHAR(255),               -- bcrypt; NULL = no account, order number + email only
     created_at   TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX uq_customers_email ON customers (lower(email));

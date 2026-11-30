@@ -70,8 +70,12 @@ class World:
         self.db = db
         self.categories = {category.name: category for category in db.scalars(select(Category))}
 
-    def customer(self) -> Customer:
-        customer = Customer(full_name="Test Customer", email=f"{uuid.uuid4().hex[:10]}@example.com")
+    def customer(self, *, with_account: bool = False) -> Customer:
+        customer = Customer(
+            full_name="Test Customer",
+            email=f"{uuid.uuid4().hex[:10]}@example.com",
+            password_hash=PASSWORD_HASH if with_account else None,
+        )
         self.db.add(customer)
         self.db.flush()
         return customer
@@ -490,6 +494,86 @@ def test_wrong_email_cannot_read_a_return(client, world):
     assert own.status_code == 200
     assert other.status_code == 404
     assert other.json()["code"] == "return_not_found"
+
+
+def customer_headers(client, customer: Customer) -> dict[str, str]:
+    response = client.post(
+        "/api/v1/auth/customer/login", json={"email": customer.email, "password": PASSWORD}
+    )
+    assert response.status_code == 200, response.text
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+def test_signed_in_customer_sees_only_their_own_orders_and_returns(client, world):
+    asha = world.customer(with_account=True)
+    rohan = world.customer(with_account=True)
+    returned = world.order(asha, 5, ("Apparel", "1500.00", 1), ("Apparel", "900.00", 1))
+    late = world.order(asha, 31, ("Apparel", "700.00", 1))
+    rohans = world.order(rohan, 5, ("Apparel", "1200.00", 1))
+    code = create_return(client, returned, asha.email, world.order_item_ids(returned)[:1]).json()[
+        "return_code"
+    ]
+    create_return(client, rohans, rohan.email, world.order_item_ids(rohans))
+    headers = customer_headers(client, asha)
+
+    profile = client.get("/api/v1/me", headers=headers).json()
+    orders = {o["order_number"]: o for o in client.get("/api/v1/me/orders", headers=headers).json()}
+    returns = client.get("/api/v1/me/returns", headers=headers).json()
+
+    assert profile["email"] == asha.email
+    assert set(orders) == {returned.order_number, late.order_number}
+    assert orders[returned.order_number]["returnable_count"] == 1
+    assert orders[returned.order_number]["item_count"] == 2
+    assert orders[late.order_number]["returnable_count"] == 0
+    assert [r["return_code"] for r in returns] == [code]
+    assert returns[0]["status"] == "approved"
+    assert returns[0]["refund_status"] is None
+
+
+def test_my_returns_show_the_refund_once_it_is_paid(client, world):
+    code, items, agent = returned_and_received(client, world, ("Apparel", "1500.00", 1))
+    inspect(client, code, agent, items)
+    customer = world.db.scalars(
+        select(Customer).join(ReturnRequest).where(ReturnRequest.return_code == code)
+    ).one()
+    customer.password_hash = PASSWORD_HASH
+    world.db.flush()
+
+    returns = client.get("/api/v1/me/returns", headers=customer_headers(client, customer)).json()
+
+    assert returns[0]["status"] == "refunded"
+    assert returns[0]["refund_status"] == "paid"
+    assert returns[0]["refund_total"] == "1500.00"
+
+
+def test_wrong_password_and_email_without_account_get_the_same_401(client, world):
+    with_account = world.customer(with_account=True)
+    without_account = world.customer()
+
+    wrong = client.post(
+        "/api/v1/auth/customer/login",
+        json={"email": with_account.email, "password": "not-the-password"},
+    )
+    no_account = client.post(
+        "/api/v1/auth/customer/login", json={"email": without_account.email, "password": PASSWORD}
+    )
+
+    assert wrong.status_code == no_account.status_code == 401
+    assert wrong.json()["message"] == no_account.json()["message"] == "Wrong email or password."
+
+
+def test_sixth_sign_in_after_five_wrong_passwords_is_refused_with_429(client, world):
+    customer = world.customer(with_account=True)
+    wrong = {"email": customer.email, "password": "not-the-password"}
+    for _ in range(5):
+        assert client.post("/api/v1/auth/customer/login", json=wrong).status_code == 401
+
+    locked = client.post(
+        "/api/v1/auth/customer/login", json={"email": customer.email, "password": PASSWORD}
+    )
+
+    assert locked.status_code == 429
+    assert locked.json()["code"] == "too_many_login_attempts"
 
 
 def test_label_has_a_qr_code_and_the_warehouse_address(client, world):

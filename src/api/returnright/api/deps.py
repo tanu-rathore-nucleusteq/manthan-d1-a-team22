@@ -1,9 +1,11 @@
-"""FastAPI dependencies: database session, CurrentUser from the JWT, and require_role(...) for
-each internal role.
+"""FastAPI dependencies: database session, CurrentUser from the JWT, require_role(...) for
+each internal role, and CurrentCustomer from a customer token.
 """
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import timedelta
+from functools import lru_cache
 from typing import Annotated
 
 import jwt
@@ -18,11 +20,12 @@ from returnright.core.constants import (
     IDEMPOTENCY_KEY_HEADER,
     MAX_PAGE_SIZE,
 )
-from returnright.core.security import decode_access_token
+from returnright.core.login_throttle import LoginThrottle
+from returnright.core.security import decode_access_token, decode_customer_token
 from returnright.db.session import get_db
 from returnright.domain.enums import Role
 from returnright.dtos.base import EMAIL_PATTERN
-from returnright.dtos.internal.auth import CurrentUser
+from returnright.dtos.internal.auth import CurrentCustomer, CurrentUser
 from returnright.integrations.payment_gateway import HttpPaymentGateway, http_client
 from returnright.interfaces.payment_gateway import PaymentGateway
 from returnright.repositories.order_repository import OrderRepository
@@ -30,6 +33,7 @@ from returnright.repositories.user_repository import StaffUserRepository
 from returnright.services.approval_service import ApprovalService
 from returnright.services.audit_service import AuditLogService
 from returnright.services.auth_service import AuthService
+from returnright.services.customer_account_service import CustomerAccountService
 from returnright.services.dashboard_service import DashboardService
 from returnright.services.inspection_service import InspectionService
 from returnright.services.order_service import OrderService
@@ -97,6 +101,24 @@ def get_staff_service(db: DbSession) -> StaffService:
     return StaffService(db)
 
 
+@lru_cache
+def get_login_throttle() -> LoginThrottle:
+    """One throttle per API process, so failures add up across requests."""
+    settings = get_settings()
+    return LoginThrottle(
+        settings.login_max_failures, timedelta(minutes=settings.login_lockout_minutes)
+    )
+
+
+def get_customer_account_service(
+    db: DbSession,
+    settings: AppSettings,
+    clock: AppClock,
+    throttle: Annotated[LoginThrottle, Depends(get_login_throttle)],
+) -> CustomerAccountService:
+    return CustomerAccountService(db, settings, clock, throttle)
+
+
 OrderServiceDep = Annotated[OrderService, Depends(get_order_service)]
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 ReturnServiceDep = Annotated[ReturnService, Depends(get_return_service)]
@@ -105,6 +127,7 @@ ApprovalServiceDep = Annotated[ApprovalService, Depends(get_approval_service)]
 DashboardServiceDep = Annotated[DashboardService, Depends(get_dashboard_service)]
 AuditLogServiceDep = Annotated[AuditLogService, Depends(get_audit_log_service)]
 StaffServiceDep = Annotated[StaffService, Depends(get_staff_service)]
+CustomerAccountServiceDep = Annotated[CustomerAccountService, Depends(get_customer_account_service)]
 
 # --- Path and header parameters shared by several routers ---------------------------------
 
@@ -195,3 +218,30 @@ WarehouseOrFinance = Annotated[
     CurrentUser, Depends(require_role(Role.WAREHOUSE_AGENT, Role.FINANCE_REVIEWER))
 ]
 OperationsManager = Annotated[CurrentUser, Depends(require_role(Role.OPS_MANAGER))]
+
+
+# --- Customer accounts -----------------------------------------------------------------------
+
+
+def get_current_customer(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    settings: AppSettings,
+) -> CurrentCustomer:
+    """Resolve the customer from a customer token. Staff tokens are refused."""
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sign in to see your account",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    try:
+        return decode_customer_token(credentials.credentials, settings)
+    except jwt.InvalidTokenError as error:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Your session has expired or is not valid. Sign in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from error
+
+
+SignedInCustomer = Annotated[CurrentCustomer, Depends(get_current_customer)]

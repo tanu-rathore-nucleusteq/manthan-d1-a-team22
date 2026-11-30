@@ -1,8 +1,9 @@
 """Seed synthetic data with Faker seed 42: 2,000 orders, 40 products in 6 categories, 500
 customers, one staff user per role (warehouse1, finance1, manager1; password from DEMO_PASSWORD),
 the demo orders in docs/implementation-plan.md section 7 and past returns for the dashboard
-(scripts/seed_history.py), all dated relative to the day the seed runs. --if-empty skips seeding
-when data exists; without it the script truncates and reloads.
+(scripts/seed_history.py), all dated relative to the day the seed runs. The two demo customers
+also get a customer account with DEMO_PASSWORD. --if-empty skips seeding when data exists (it
+only adds missing demo accounts); without it the script truncates and reloads.
 
 Run from src/api:  python -m scripts.seed [--if-empty]
 """
@@ -136,7 +137,7 @@ def main() -> None:
 
     with session_scope() as session:
         if arguments.if_empty and session.scalar(select(func.count()).select_from(Customer)):
-            print("Data already present; nothing to seed.")
+            print(f"Data already present; added {add_demo_accounts(session)} demo accounts.")
             return
         seed(session)
 
@@ -151,6 +152,7 @@ def seed(session: Session) -> None:
     products = add_products(session)
     add_staff(session)
     demo_orders = add_demo_orders(session, products, now)
+    add_demo_accounts(session)
     customers = add_customers(session, fake, rng, CUSTOMERS - 2)
     orders = add_random_orders(
         session, rng, customers, list(products.values()), now, ORDERS - demo_orders
@@ -194,6 +196,20 @@ def add_staff(session: Session) -> None:
         StaffUser(full_name=name, email=email, role=role, password_hash=password_hash)
         for name, email, role in STAFF
     )
+
+
+def add_demo_accounts(session: Session) -> int:
+    """Customer accounts for the demo customers only; everyone else keeps the order number and
+    email. Only sets passwords that are missing, so it is safe to run on every start."""
+    password_hash = hash_password(get_settings().demo_password)
+    emails = [DEMO_CUSTOMER[1], FREQUENT_RETURNER[1]]
+    statement = select(Customer).where(
+        func.lower(Customer.email).in_(emails), Customer.password_hash.is_(None)
+    )
+    customers = list(session.scalars(statement))
+    for customer in customers:
+        customer.password_hash = password_hash
+    return len(customers)
 
 
 def make_order(

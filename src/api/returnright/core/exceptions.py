@@ -44,8 +44,18 @@ class RefundNotFoundError(DomainError):
 class InvalidCredentialsError(DomainError):
     code = "invalid_credentials"
 
-    def __init__(self) -> None:
-        super().__init__("Wrong username or password.")
+    def __init__(self, message: str = "Wrong username or password.") -> None:
+        super().__init__(message)
+
+
+class TooManyLoginAttemptsError(DomainError):
+    code = "too_many_login_attempts"
+
+    def __init__(self, minutes: int) -> None:
+        super().__init__(
+            f"Too many wrong passwords. Try again in {minutes} minutes, or continue with your "
+            "order number and email."
+        )
 
 
 class InvalidDateRangeError(DomainError):
