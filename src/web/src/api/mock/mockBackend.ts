@@ -1,14 +1,17 @@
+import { getCustomerSession } from '../../auth/customerSession'
 import type { ReturnRightBackend } from '../backend'
 import { ApiError } from '../errors'
 import type {
   DashboardResponse,
   ItemEligibilityResponse,
+  RefundStatus,
   ReturnDetailResponse,
   ReturnReason,
   ReturnStatus,
   ReturnSummaryResponse,
   StaffMemberResponse,
 } from '../types'
+import { mockLabelPdf } from './labelPdf'
 import { mockQrSvg } from './qr'
 import {
   checkEligibility,
@@ -26,6 +29,8 @@ import {
   ORDERS,
   REASON_BASELINE,
   refundIdTail,
+  type MockCustomer,
+  type MockOrder,
   type MockRefund,
   type MockReturn,
   type MockState,
@@ -105,6 +110,49 @@ function returnsInLast30Days(customerId: number) {
 }
 
 const isFlagged = (customerId: number) => returnsInLast30Days(customerId) > FLAG_RETURNS_IN_30_DAYS
+
+/** Each item's eligibility; an item already in an open return can't be returned again. */
+function eligibilityOf(order: MockOrder): ItemEligibilityResponse[] {
+  const today = new Date()
+  return order.items.map((item) => {
+    const open = state.returns.find(
+      (r) =>
+        r.order_number === order.order_number &&
+        r.status !== 'rejected' &&
+        r.items.some((i) => i.order_item_id === item.order_item_id),
+    )
+    const rule = checkEligibility(item.category, order.delivered_on, today)
+    return {
+      order_item_id: item.order_item_id,
+      product_name: item.product_name,
+      category: item.category,
+      unit_price: toMoney(item.unit_price),
+      quantity: item.quantity,
+      eligible: rule.eligible && !open,
+      reason: open ? `Already being returned in ${open.return_code}.` : rule.reason,
+      window_ends_on: rule.windowEndsOn,
+    }
+  })
+}
+
+/** The signed-in mock customer, from the token minted by customerLogin. */
+function signedInCustomer(): MockCustomer {
+  const id = Number(getCustomerSession()?.token.replace('mock.customer.', ''))
+  return (
+    CUSTOMERS.find((c) => c.customer_id === id) ??
+    fail(401, 'not_authenticated', 'Sign in to see your account.')
+  )
+}
+
+// Least advanced first: a return shows its least advanced refund (as the API does).
+const REFUND_PROGRESS: RefundStatus[] = [
+  'pending_approval',
+  'approved',
+  'processing',
+  'failed',
+  'paid',
+  'rejected',
+]
 
 function toDetail(ret: MockReturn): ReturnDetailResponse {
   const refunds = state.refunds.filter((r) => r.return_code === ret.return_code)
@@ -207,27 +255,11 @@ export const mockBackend: ReturnRightBackend = {
     if (!order || owner!.email !== email.trim().toLowerCase()) {
       fail(404, 'order_not_found', "We couldn't find an order with that number and email.")
     }
-    const today = new Date()
-    const items: ItemEligibilityResponse[] = order!.items.map((item) => {
-      const open = state.returns.find(
-        (r) =>
-          r.order_number === order!.order_number &&
-          r.status !== 'rejected' &&
-          r.items.some((i) => i.order_item_id === item.order_item_id),
-      )
-      const rule = checkEligibility(item.category, order!.delivered_on, today)
-      return {
-        order_item_id: item.order_item_id,
-        product_name: item.product_name,
-        category: item.category,
-        unit_price: toMoney(item.unit_price),
-        quantity: item.quantity,
-        eligible: rule.eligible && !open,
-        reason: open ? `Already being returned in ${open.return_code}.` : rule.reason,
-        window_ends_on: rule.windowEndsOn,
-      }
-    })
-    return { order_number: order!.order_number, delivered_on: order!.delivered_on, items }
+    return {
+      order_number: order!.order_number,
+      delivered_on: order!.delivered_on,
+      items: eligibilityOf(order!),
+    }
   },
 
   async createReturn(body) {
@@ -314,6 +346,19 @@ export const mockBackend: ReturnRightBackend = {
     }
   },
 
+  async getLabelPdf(returnCode, { email }) {
+    const label = await mockBackend.getLabel(returnCode, { email })
+    const ret = findReturn(returnCode)
+    return mockLabelPdf([
+      'RETURN CODE',
+      label.return_code,
+      'SHIP TO',
+      ...label.ship_to.split(', '),
+      'ITEMS',
+      ...ret.items.map((i) => `${i.product_name} x ${i.quantity}`),
+    ])
+  },
+
   async markShipped(returnCode, { email }) {
     await delay()
     const ret = findReturn(returnCode)
@@ -324,6 +369,56 @@ export const mockBackend: ReturnRightBackend = {
     transition(ret, 'in_transit', 'Customer marked the parcel as shipped')
     save()
     return toDetail(ret)
+  },
+
+  // Every demo customer has an account with the demo password.
+  async customerLogin({ email, password }) {
+    await delay()
+    const customer = CUSTOMERS.find((c) => c.email === email.trim().toLowerCase())
+    if (!customer || password !== DEMO_PASSWORD) {
+      fail(401, 'invalid_credentials', 'Wrong email or password.')
+    }
+    return {
+      access_token: `mock.customer.${customer!.customer_id}`,
+      token_type: 'bearer',
+      expires_in: 1_800,
+      full_name: customer!.name,
+      email: customer!.email,
+    }
+  },
+
+  async listMyOrders() {
+    await delay()
+    const customer = signedInCustomer()
+    return ORDERS.filter((o) => o.customer_id === customer.customer_id).map((order) => ({
+      order_number: order.order_number,
+      ordered_on: order.delivered_on ?? now().slice(0, 10),
+      delivered_on: order.delivered_on,
+      total_amount: toMoney(sum(order.items.map((i) => i.unit_price * i.quantity))),
+      item_count: order.items.length,
+      returnable_count: eligibilityOf(order).filter((i) => i.eligible).length,
+    }))
+  },
+
+  async listMyReturns() {
+    await delay()
+    const customer = signedInCustomer()
+    return state.returns
+      .filter((r) => r.customer_id === customer.customer_id)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((ret) => {
+        const refunds = state.refunds.filter((r) => r.return_code === ret.return_code)
+        const statuses = refunds.map((r) => REFUND_PROGRESS.indexOf(r.status))
+        return {
+          return_code: ret.return_code,
+          order_number: ret.order_number,
+          status: ret.status,
+          item_count: ret.items.length,
+          refund_total: refunds.length ? toMoney(sum(refunds.map((r) => r.amount))) : null,
+          refund_status: statuses.length ? REFUND_PROGRESS[Math.min(...statuses)]! : null,
+          created_at: ret.created_at,
+        }
+      })
   },
 
   async listWarehouseQueue(status) {

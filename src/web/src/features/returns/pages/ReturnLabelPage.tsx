@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
 import { getErrorMessage } from '../../../api/errors'
@@ -7,10 +8,27 @@ import { StatusBadge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { Card } from '../../../components/ui/Card'
 import { ErrorState } from '../../../components/ui/ErrorState'
+import { Icon } from '../../../components/ui/Icon'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { PageHeader } from '../../../components/ui/PageHeader'
-import { useMarkShipped, useReturnDetail, useReturnLabel } from '../api'
+import { useLabelPdf, useMarkShipped, useReturnDetail, useReturnLabel } from '../api'
 import { ProofGate } from '../components/ProofGate'
+
+const downloaded = new Set<string>()
+
+/** True only the first time for this return in this tab, so a reload doesn't download again. */
+function firstDownload(code: string): boolean {
+  const key = `returnright.labelPdf.${code.toUpperCase()}`
+  try {
+    if (sessionStorage.getItem(key)) return false
+    sessionStorage.setItem(key, 'downloaded')
+  } catch {
+    // Storage blocked: fall back to remembering it until the page reloads.
+  }
+  if (downloaded.has(key)) return false
+  downloaded.add(key)
+  return true
+}
 
 export function ReturnLabelPage() {
   const { returnCode = '' } = useParams()
@@ -29,6 +47,14 @@ function Label({ code, email }: { code: string; email: string }) {
   const label = useReturnLabel(code, email)
   const detail = useReturnDetail(code, email)
   const shipped = useMarkShipped(code)
+  const pdf = useLabelPdf(code, email)
+  const { mutate: downloadPdf } = pdf
+
+  // The first time the label appears after the return is created, its PDF downloads by itself.
+  const labelReady = Boolean(justCreated) && label.isSuccess
+  useEffect(() => {
+    if (labelReady && firstDownload(code)) downloadPdf()
+  }, [labelReady, code, downloadPdf])
 
   if (label.isPending || detail.isPending)
     return <LoadingState label="Preparing your label" lines={5} />
@@ -53,15 +79,28 @@ function Label({ code, email }: { code: string; email: string }) {
         subtitle={`Return ${label.data.return_code}`}
         meta={<StatusBadge status={detail.data.status} />}
         actions={
-          <Button variant="secondary" onClick={() => window.print()}>
-            Print label
-          </Button>
+          <>
+            <Button variant="secondary" onClick={() => window.print()}>
+              <Icon name="printer" size={16} />
+              Print label
+            </Button>
+            <Button variant="secondary" loading={pdf.isPending} onClick={() => pdf.mutate()}>
+              {!pdf.isPending && <Icon name="arrowDown" size={16} />}
+              Download PDF
+            </Button>
+          </>
         }
       />
+      {pdf.isError && (
+        <Alert tone="danger" title="The PDF didn't download">
+          {getErrorMessage(pdf.error)} You can still print this page.
+        </Alert>
+      )}
 
       {justCreated && (
         <Alert tone="success" title="Return created">
-          All items were approved for return. Print this label and attach it to your parcel.
+          All items were approved for return. Your label PDF is downloading: print it and attach it
+          to your parcel.
         </Alert>
       )}
       {justCreated && state?.photoUploaded === false && (

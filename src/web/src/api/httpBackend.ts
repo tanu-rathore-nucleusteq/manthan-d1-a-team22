@@ -53,6 +53,14 @@ export function createHttpBackend(): ReturnRightBackend {
         }),
       ),
 
+    getLabelPdf: (returnCode, { email }) =>
+      call(
+        api.GET('/api/v1/returns/{return_code}/label.pdf', {
+          params: { path: { return_code: returnCode }, header: customer(email) },
+          parseAs: 'blob',
+        }),
+      ),
+
     markShipped: (returnCode, body) =>
       call(
         api.POST('/api/v1/returns/{return_code}/ship', {
@@ -60,6 +68,12 @@ export function createHttpBackend(): ReturnRightBackend {
           body,
         }),
       ),
+
+    customerLogin: (body) => call(api.POST('/api/v1/auth/customer/login', { body })),
+
+    listMyOrders: () => call(api.GET('/api/v1/me/orders')),
+
+    listMyReturns: () => call(api.GET('/api/v1/me/returns')),
 
     listWarehouseQueue: (status) =>
       call(api.GET('/api/v1/warehouse/returns', { params: { query: { status, ...ALL } } })),

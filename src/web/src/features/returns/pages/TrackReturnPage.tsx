@@ -1,15 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
 import { backend, USE_MOCKS } from '../../../api/backend'
 import { getErrorMessage } from '../../../api/errors'
+import { useCustomerAuth } from '../../../auth/CustomerAuthContext'
 import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
 import { Card } from '../../../components/ui/Card'
 import { TextField } from '../../../components/ui/Field'
 import { Icon } from '../../../components/ui/Icon'
 import { isReturnCode, RETURN_CODE_EXAMPLE } from '../../../lib/returnCode'
+import { useSignInGate } from '../../account/components/useSignInGate'
 import { returnKeys } from '../api'
 import { saveProof } from '../customerProof'
 
@@ -18,9 +20,11 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 export function TrackReturnPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { customer } = useCustomerAuth()
   const [code, setCode] = useState('')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(customer?.email ?? '')
   const [errors, setErrors] = useState<{ code?: string; email?: string }>({})
+  const signInGate = useSignInGate(email.trim())
 
   const track = useMutation({
     mutationFn: (input: { code: string; email: string }) =>
@@ -41,9 +45,9 @@ export function TrackReturnPage() {
       email: EMAIL.test(email.trim()) ? undefined : 'Enter a valid email address.',
     }
     setErrors(next)
-    if (!next.code && !next.email) {
-      track.mutate({ code: code.trim().toUpperCase(), email: email.trim().toLowerCase() })
-    }
+    if (next.code || next.email) return
+    const input = { code: code.trim().toUpperCase(), email: email.trim().toLowerCase() }
+    signInGate.gate(() => track.mutate(input))
   }
 
   return (
@@ -81,7 +85,13 @@ export function TrackReturnPage() {
             Track return
           </Button>
         </form>
+        {signInGate.dialog}
       </Card>
+      {customer && (
+        <p className="fine-print">
+          Signed in as {customer.name}. <Link to="/account">See all your returns</Link>
+        </p>
+      )}
       {USE_MOCKS && (
         <p className="fine-print">
           Demo: try <code>RET-24051</code> with <code>priya.nair@example.com</code>.

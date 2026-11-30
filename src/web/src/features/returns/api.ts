@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { backend } from '../../api/backend'
 import type { CreateReturnRequest, OrderLookupRequest } from '../../api/types'
+import { saveBlob } from '../../lib/download'
 
 export const returnKeys = {
   order: (orderNumber: string, email: string) =>
@@ -79,5 +80,13 @@ export function useMarkShipped(code: string) {
   return useMutation({
     mutationFn: (email: string) => backend.markShipped(code, { email }),
     onSuccess: (detail) => queryClient.setQueryData(returnKeys.detail(code), detail),
+  })
+}
+
+/** Fetches the label PDF and hands it to the browser as a download. */
+export function useLabelPdf(code: string, email: string) {
+  return useMutation({
+    mutationFn: () => backend.getLabelPdf(code, { email }),
+    onSuccess: (pdf) => saveBlob(pdf, `return-label-${code.toUpperCase()}.pdf`),
   })
 }

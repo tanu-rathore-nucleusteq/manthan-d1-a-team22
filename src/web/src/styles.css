@@ -2605,6 +2605,15 @@ button.stepper__button:hover {
   flex-wrap: wrap;
   padding-top: 4px;
 }
+/* A dialog whose form is a regular page form (the customer sign-in). */
+.dialog__content {
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+}
+.dialog .dialog__content form {
+  padding: 0;
+}
 @keyframes dialog-in {
   from {
     opacity: 0;

@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate } from 'react-router'
 
 import { RequireRole } from '../auth/RequireRole'
 import { ROLES, type Role } from '../auth/roles'
+import { AccountPage } from '../features/account/pages/AccountPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { ManagerDashboardPage } from '../features/dashboard/pages/ManagerDashboardPage'
@@ -33,6 +34,8 @@ export const router = createBrowserRouter([
       { path: 'returns/track', element: <TrackReturnPage /> },
       { path: 'returns/new/:orderNumber', element: <ReturnWizardPage /> },
       { path: 'returns/:returnCode/label', element: <ReturnLabelPage /> },
+      // Optional customer account: the customer's own orders and returns
+      { path: 'account', element: <AccountPage /> },
       { path: 'returns/:returnCode', element: <ReturnStatusPage /> },
 
       // Staff

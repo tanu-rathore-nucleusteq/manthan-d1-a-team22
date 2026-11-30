@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 
 import { USE_MOCKS } from '../../../api/backend'
 import { getErrorMessage } from '../../../api/errors'
 import { DEMO_ORDERS } from '../../../api/mock/seed'
+import { useCustomerAuth } from '../../../auth/CustomerAuthContext'
 import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
 import { Card } from '../../../components/ui/Card'
 import { TextField } from '../../../components/ui/Field'
 import { Icon, type IconName } from '../../../components/ui/Icon'
+import { useSignInGate } from '../../account/components/useSignInGate'
 import { useOrderLookup } from '../api'
 
 const ORDER_NUMBER = /^[A-Za-z0-9-]{4,32}$/
@@ -42,9 +44,13 @@ const POLICY = [
 export function OrderLookupPage() {
   const navigate = useNavigate()
   const lookup = useOrderLookup()
-  const [orderNumber, setOrderNumber] = useState('')
-  const [email, setEmail] = useState('')
+  const { customer } = useCustomerAuth()
+  // An order chosen on the account page arrives filled in.
+  const chosen = (useLocation().state as { orderNumber?: string } | null)?.orderNumber
+  const [orderNumber, setOrderNumber] = useState(chosen ?? '')
+  const [email, setEmail] = useState(customer?.email ?? '')
   const [errors, setErrors] = useState<{ orderNumber?: string; email?: string }>({})
+  const signInGate = useSignInGate(email.trim())
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -60,10 +66,12 @@ export function OrderLookupPage() {
       order_number: orderNumber.trim().toUpperCase(),
       email: email.trim().toLowerCase(),
     }
-    lookup.mutate(body, {
-      onSuccess: () =>
-        navigate(`/returns/new/${body.order_number}`, { state: { email: body.email } }),
-    })
+    signInGate.gate(() =>
+      lookup.mutate(body, {
+        onSuccess: () =>
+          navigate(`/returns/new/${body.order_number}`, { state: { email: body.email } }),
+      }),
+    )
   }
 
   return (
@@ -134,7 +142,14 @@ export function OrderLookupPage() {
                 {!lookup.isPending && <Icon name="search" size={16} />}
                 Find order
               </Button>
+              {customer && (
+                <p className="fine-print">
+                  Signed in as {customer.name}.{' '}
+                  <Link to="/account">See all your orders and returns</Link>
+                </p>
+              )}
             </form>
+            {signInGate.dialog}
 
             {USE_MOCKS && (
               <section className="demo-panel demo-panel--inline" aria-label="Demo orders">

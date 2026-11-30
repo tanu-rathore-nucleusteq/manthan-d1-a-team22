@@ -4,7 +4,11 @@ import type {
   ApprovalDecisionRequest,
   CreateReturnRequest,
   CreateStaffRequest,
+  CustomerLoginRequest,
+  CustomerOrderResponse,
   CustomerProofRequest,
+  CustomerReturnResponse,
+  CustomerTokenResponse,
   DashboardResponse,
   InspectionRequest,
   InspectionResultResponse,
@@ -41,7 +45,13 @@ export interface ReturnRightBackend {
   ): Promise<void>
   getReturn(returnCode: string, proof: CustomerProofRequest): Promise<ReturnDetailResponse>
   getLabel(returnCode: string, proof: CustomerProofRequest): Promise<ReturnLabelResponse>
+  getLabelPdf(returnCode: string, proof: CustomerProofRequest): Promise<Blob>
   markShipped(returnCode: string, proof: CustomerProofRequest): Promise<ReturnDetailResponse>
+
+  // Customer account: optional sign-in, then the customer's own orders and returns
+  customerLogin(body: CustomerLoginRequest): Promise<CustomerTokenResponse>
+  listMyOrders(): Promise<CustomerOrderResponse[]>
+  listMyReturns(): Promise<CustomerReturnResponse[]>
 
   // Warehouse agent
   listWarehouseQueue(

@@ -19,6 +19,7 @@ import { ThemeToggle } from '../components/ui/ThemeToggle'
 const CUSTOMER_NAV: NavItem[] = [
   { to: '/returns', label: 'Start a return', icon: 'package', end: true },
   { to: '/returns/track', label: 'Track a return', icon: 'search' },
+  { to: '/account', label: 'My account', icon: 'user' },
 ]
 
 function Brand({ to, inverted }: { to: string; inverted?: boolean }) {

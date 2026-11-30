@@ -29,6 +29,10 @@ export interface PageResponse<T> {
 export type LoginRequest = Schemas['LoginRequest']
 export type TokenResponse = Schemas['TokenResponse']
 export type UserResponse = Schemas['UserResponse']
+export type CustomerLoginRequest = Schemas['CustomerLoginRequest']
+export type CustomerTokenResponse = Schemas['CustomerTokenResponse']
+export type CustomerOrderResponse = Schemas['CustomerOrderResponse']
+export type CustomerReturnResponse = Schemas['CustomerReturnResponse']
 
 export type OrderLookupRequest = Schemas['OrderLookupRequest']
 export type ItemEligibilityResponse = Schemas['ItemEligibilityResponse']
