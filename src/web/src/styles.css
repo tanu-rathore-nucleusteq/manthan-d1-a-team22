@@ -2695,11 +2695,17 @@ button.stepper__button:hover {
     inset: 0 auto 0 0;
     width: min(var(--sidebar-w), 86vw);
     transform: translateX(-100%);
-    transition: transform 0.22s var(--ease);
+    /* Hidden once it has slid away, so a closed menu's links can't take keyboard focus. */
+    visibility: hidden;
+    transition:
+      transform 0.22s var(--ease),
+      visibility 0s linear 0.22s;
     box-shadow: var(--shadow-lg);
   }
   .app--menu-open .sidebar {
     transform: none;
+    visibility: visible;
+    transition: transform 0.22s var(--ease);
   }
   .sidebar-scrim {
     display: block;
