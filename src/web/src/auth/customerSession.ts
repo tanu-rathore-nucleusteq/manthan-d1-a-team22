@@ -1,7 +1,8 @@
 /**
  * The signed-in customer (POST /auth/customer/login). Kept apart from the staff session: the
- * customer token works only on the /me routes. Signing in is optional, so we also remember when
- * the customer chose to carry on without an account and don't ask again in this tab.
+ * customer token is sent only on the customer routes. Signing in is optional, so we also remember
+ * when the customer chose to carry on without an account and don't ask again in this tab, until
+ * they sign out.
  */
 export interface CustomerSession {
   token: string
@@ -38,9 +39,10 @@ export function isGuest(): boolean {
   }
 }
 
-export function storeGuest(): void {
+export function storeGuest(guest: boolean): void {
   try {
-    sessionStorage.setItem(GUEST_KEY, 'true')
+    if (guest) sessionStorage.setItem(GUEST_KEY, 'true')
+    else sessionStorage.removeItem(GUEST_KEY)
   } catch {
     // Storage blocked: the customer is asked again after a reload.
   }

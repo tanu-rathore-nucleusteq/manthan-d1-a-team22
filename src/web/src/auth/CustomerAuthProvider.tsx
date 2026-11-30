@@ -21,12 +21,15 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
         storeCustomerSession(next)
         setCustomer(next)
       },
+      // Signing out starts the tab afresh: the next return or tracking asks again.
       signOut: () => {
         storeCustomerSession(null)
         setCustomer(null)
+        storeGuest(false)
+        setGuest(false)
       },
       continueAsGuest: () => {
-        storeGuest()
+        storeGuest(true)
         setGuest(true)
       },
     }),
