@@ -1,15 +1,17 @@
-"""FastAPI app: POST /payments (Idempotency-Key header required), GET /health, and GET and
-POST /admin/faults to change the fault switches at runtime.
+"""FastAPI app: POST /payments (Idempotency-Key header required), GET /health, GET /metrics
+(Prometheus), and GET and POST /admin/faults to change the fault switches at runtime.
 """
 
 import secrets
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request, Response, status
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from mock_gateway.config import GatewaySettings, get_settings
 from mock_gateway.dtos import FaultSettings, PaymentRequest, PaymentResponse
 from mock_gateway.faults import FaultSwitches
+from mock_gateway.metrics import IDEMPOTENT_REPLAYS, PAYMENT_SECONDS, PAYMENTS
 from mock_gateway.store import KeyReusedError, MemoryStore, PaymentStore, PostgresStore
 
 router = APIRouter()
@@ -47,12 +49,15 @@ IdempotencyKey = Annotated[str, Header(alias="Idempotency-Key", min_length=8, ma
         503: {"description": "Simulated outage; nothing was paid"},
     },
 )
+@PAYMENT_SECONDS.time()
 def pay(
     payload: PaymentRequest, idempotency_key: IdempotencyKey, store: Store, faults: Faults
 ) -> PaymentResponse:
     if faults.outage():
+        PAYMENTS.labels(result="outage").inc()
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The payment provider is offline")
     if faults.transient_error():
+        PAYMENTS.labels(result="bank_error").inc()
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY,
             "The bank did not answer and nothing was paid. Retry with the same key.",
@@ -62,9 +67,13 @@ def pay(
             idempotency_key, payload.refund_id, payload.amount, payload.currency
         )
     except KeyReusedError as error:
+        PAYMENTS.labels(result="key_reused").inc()
         raise HTTPException(
             status.HTTP_409_CONFLICT, "This key was already used for a different payment."
         ) from error
+    PAYMENTS.labels(result="replayed" if replayed else "succeeded").inc()
+    if replayed:
+        IDEMPOTENT_REPLAYS.inc()
     # The delay comes after the money moves: a client that times out here has been paid, and its
     # retry with the same key gets this answer replayed.
     faults.delay()
@@ -79,6 +88,12 @@ def pay(
 @router.get("/health", summary="Liveness")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@router.get("/metrics", include_in_schema=False)
+def metrics() -> Response:
+    """Prometheus scrape endpoint."""
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @router.get("/admin/faults", response_model=FaultSettings, summary="Current fault switches")

@@ -11,6 +11,7 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
@@ -344,6 +345,29 @@ def test_failed_gateway_payment_is_retried_with_the_same_key_and_pays_once(clien
     assert len(ledger_for(client, finance, [refund_id])) == 1
     detail = client.get(f"/api/v1/warehouse/returns/{code}", headers=agent).json()
     assert detail["status"] == "refunded"
+
+
+def refunds_counted(result: str) -> float:
+    labels = {"result": result, "method": "original_payment"}
+    return REGISTRY.get_sample_value("returnright_refunds_total", labels) or 0
+
+
+def test_refund_outcomes_are_counted_for_the_success_rate_alert(client, world, gateway):
+    before = {result: refunds_counted(result) for result in ("paid", "failed", "already_paid")}
+    gateway.failures_left = 1
+    code, items, agent = returned_and_received(client, world, ("Apparel", "1500.00", 1))
+    inspect(client, code, agent, items)
+    finance = staff_headers(client, world, Role.FINANCE_REVIEWER)
+    failed = client.get("/api/v1/finance/refunds?status=failed", headers=finance).json()["items"]
+    refund_id = next(r["refund_id"] for r in failed if r["return_code"] == code)
+    retry_headers = {**finance, "Idempotency-Key": "retry-click-0002"}
+
+    client.post(f"/api/v1/finance/refunds/{refund_id}/pay", headers=retry_headers)
+    client.post(f"/api/v1/finance/refunds/{refund_id}/pay", headers=retry_headers)
+
+    assert refunds_counted("failed") == before["failed"] + 1
+    assert refunds_counted("paid") == before["paid"] + 1
+    assert refunds_counted("already_paid") == before["already_paid"] + 1
 
 
 def test_store_credit_is_paid_without_calling_the_gateway(client, world, gateway):

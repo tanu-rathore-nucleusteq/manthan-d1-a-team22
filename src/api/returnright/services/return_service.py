@@ -31,6 +31,7 @@ from returnright.dtos.responses.returns import (
 from returnright.mappers.return_mapper import photo_url, to_return_detail, to_status_events
 from returnright.models.customer import CustomerFlag
 from returnright.models.return_request import ReturnItem, ReturnPhoto, ReturnRequest
+from returnright.observability.metrics import RETURNS_CREATED
 from returnright.repositories.audit_repository import AuditRepository
 from returnright.repositories.customer_repository import CustomerRepository
 from returnright.repositories.order_repository import OrderRepository
@@ -135,6 +136,7 @@ class ReturnService:
         )
         self._flag_frequent_returner(return_request)
         self._session.commit()
+        RETURNS_CREATED.inc()
         return self._detail(self._returns.get_by_id(return_request.return_id))
 
     def _flag_frequent_returner(self, return_request: ReturnRequest) -> None:

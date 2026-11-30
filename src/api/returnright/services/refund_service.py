@@ -20,6 +20,7 @@ from returnright.mappers.refund_mapper import to_ledger_response, to_refund_resp
 from returnright.models.ledger import LedgerEntry
 from returnright.models.refund import Refund
 from returnright.models.return_request import ReturnRequest
+from returnright.observability.metrics import record_refund
 from returnright.repositories.audit_repository import AuditRepository
 from returnright.repositories.ledger_repository import LedgerRepository
 from returnright.repositories.refund_repository import RefundRepository
@@ -90,9 +91,10 @@ class RefundService:
         """Pay one refund, or retry a failed one. Safe to call any number of times."""
         refund = self._claim(refund_id, actor, request_key)
         if refund.status == RefundStatus.PAID:
+            record_refund("already_paid", refund.method)
             return refund
         if refund.method == RefundMethod.STORE_CREDIT:
-            return self._settle(refund_id, None, actor)
+            return self._counted(self._settle(refund_id, None, actor))
         try:
             result = self._gateway.pay(
                 GatewayPaymentRequest(
@@ -102,10 +104,17 @@ class RefundService:
                 )
             )
         except GatewayUnavailableError as error:
-            return self._fail(refund_id, actor, str(error))
+            return self._counted(self._fail(refund_id, actor, str(error)))
         if result.status != "succeeded":
-            return self._fail(refund_id, actor, "The gateway declined the payment.")
-        return self._settle(refund_id, result.transaction_id, actor)
+            failed = self._fail(refund_id, actor, "The gateway declined the payment.")
+            return self._counted(failed, unpaid="declined")
+        return self._counted(self._settle(refund_id, result.transaction_id, actor))
+
+    @staticmethod
+    def _counted(refund: Refund, unpaid: str = "failed") -> Refund:
+        """Counts the outcome for the refund success-rate metric, after it is committed."""
+        record_refund("paid" if refund.status == RefundStatus.PAID else unpaid, refund.method)
+        return refund
 
     def _lock(self, refund_id: int) -> tuple[ReturnRequest, Refund]:
         return_id = self._refunds.return_id_of(refund_id)

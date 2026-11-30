@@ -9,6 +9,7 @@ import httpx
 
 from returnright.dtos.internal.payments import GatewayPaymentRequest, GatewayPaymentResult
 from returnright.interfaces.payment_gateway import GatewayUnavailableError
+from returnright.observability.metrics import observe_gateway_call
 
 RETRY_BACKOFF_SECONDS = 0.2
 
@@ -41,8 +42,12 @@ class HttpPaymentGateway:
                     headers={"Idempotency-Key": request.idempotency_key},
                 )
             except httpx.HTTPError as error:  # timeouts and connection errors: retry
+                outcome = "timeout" if isinstance(error, httpx.TimeoutException) else "unreachable"
+                observe_gateway_call(outcome, time.perf_counter() - started)
                 last_error = type(error).__name__
                 continue
+            ok = reply.status_code == httpx.codes.OK
+            observe_gateway_call("ok" if ok else "error", time.perf_counter() - started)
             if reply.status_code >= 500:  # simulated bank error or outage: retry
                 last_error = f"HTTP {reply.status_code}"
                 continue

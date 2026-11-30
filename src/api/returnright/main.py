@@ -1,5 +1,5 @@
 """Application factory: builds the FastAPI app and registers the v1 router, request-id
-middleware, JSON logging, exception handlers and CORS.
+middleware, JSON logging, exception handlers, CORS and Prometheus metrics at GET /metrics.
 """
 
 from collections.abc import AsyncIterator
@@ -9,6 +9,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from prometheus_fastapi_instrumentator import Instrumentator
 
 from returnright.api.exception_handlers import register_exception_handlers
 from returnright.api.v1.router import api_router
@@ -46,6 +47,11 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestIdMiddleware)
     app.include_router(api_router)
     register_exception_handlers(app)
+    # Request counts and latency per route, plus the refund and gateway metrics
+    # (observability/metrics.py). Scraped by Prometheus; not part of the public API docs.
+    Instrumentator(excluded_handlers=["/metrics", "/api/v1/health.*"]).instrument(app).expose(
+        app, include_in_schema=False
+    )
     # Customer photos, served under the API prefix so the web app's /api proxy reaches them.
     # File names are random, so a URL can't be guessed from another one.
     upload_dir = Path(settings.upload_dir)
