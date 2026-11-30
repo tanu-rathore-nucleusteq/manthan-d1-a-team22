@@ -1,6 +1,7 @@
 import { Card } from '../../../components/ui/Card'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
+import { Icon } from '../../../components/ui/Icon'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { StatTile } from '../../../components/ui/StatTile'
@@ -8,6 +9,9 @@ import { formatCount, formatHours, formatPercent, formatRelative } from '../../.
 import { REASON_LABEL } from '../../../lib/labels'
 import { useDashboard } from '../api'
 import { HBarChart } from '../components/HBarChart'
+
+/** Grafana's refunds and payment gateway dashboard (docker compose, deploy/grafana). */
+const GRAFANA_URL = import.meta.env.VITE_GRAFANA_URL || 'http://localhost:3000'
 
 export function ManagerDashboardPage() {
   const dashboard = useDashboard()
@@ -40,6 +44,12 @@ export function ManagerDashboardPage() {
       <PageHeader
         title="Returns dashboard"
         subtitle={`Updated ${formatRelative(d.generated_at)} · refreshes every minute`}
+        actions={
+          <a className="btn btn--secondary" href={GRAFANA_URL} target="_blank" rel="noreferrer">
+            <Icon name="barChart" size={16} />
+            Refunds and gateway health
+          </a>
+        }
       />
 
       <div className="stats">
