@@ -1,10 +1,15 @@
 # Commit Log
 
-All commits on branch `feature/accounts-label-pdf-observability`, newest first (127 total).
+All commits on branch `feature/accounts-label-pdf-observability`, newest first (132 total).
 Regenerated automatically by `.githooks/post-commit`. Do not edit by hand.
 
 | # | Commit | Date | Author | Message |
 |---|--------|------|--------|---------|
+| 132 | `1b5ab6a` | 2026-11-30 18:08 | Akash Ping | docs: record that signed-in customers use only their own orders |
+| 131 | `fa93c01` | 2026-11-30 18:08 | Akash Ping | feat: use the account email on the return and tracking forms |
+| 130 | `e25ad05` | 2026-11-30 18:08 | Akash Ping | feat: refuse another customer's order or return when signed in |
+| 129 | `eaaede9` | 2026-11-30 18:08 | Akash Ping | fix: reset the guest choice when a customer signs out |
+| 128 | `675dd18` | 2026-11-30 14:12 | Akash Ping | docs: refresh the commit log |
 | 127 | `787893b` | 2026-11-30 14:12 | Akash Ping | docs: cover customer accounts in the sign-in guide and add the latest prompts |
 | 126 | `f463ae5` | 2026-11-20 19:18 | Akash Ping | docs: add the sign-in and new user guide with test credentials |
 | 125 | `ccce971` | 2026-11-20 19:11 | Akash Ping | docs: add the curated commit history and refresh the commit log |
