@@ -135,6 +135,183 @@
         ]
       }
     },
+    "/api/v1/auth/customer/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Customer sign-in with the order email; the token works on the /me routes only",
+        "operationId": "customer_login_api_v1_auth_customer_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerTokenResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong email or password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many wrong passwords for this email",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "customer: account"
+        ],
+        "summary": "The signed-in customer",
+        "operationId": "get_profile_api_v1_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in as a customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/orders": {
+      "get": {
+        "tags": [
+          "customer: account"
+        ],
+        "summary": "My orders, newest first, with how many items can still be returned",
+        "operationId": "list_my_orders_api_v1_me_orders_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerOrderResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List My Orders Api V1 Me Orders Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in as a customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/returns": {
+      "get": {
+        "tags": [
+          "customer: account"
+        ],
+        "summary": "My returns, newest first, with status and refund status",
+        "operationId": "list_my_returns_api_v1_me_returns_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerReturnResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List My Returns Api V1 Me Returns Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in as a customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/orders/lookup": {
       "post": {
         "tags": [
@@ -507,6 +684,80 @@
                   "$ref": "#/components/schemas/ReturnLabelResponse"
                 }
               }
+            }
+          },
+          "404": {
+            "description": "No return matches this code and email",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Return rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/returns/{return_code}/label.pdf": {
+      "get": {
+        "tags": [
+          "customer: returns"
+        ],
+        "summary": "The return label as a printable PDF (A6)",
+        "operationId": "get_label_pdf_api_v1_returns__return_code__label_pdf_get",
+        "parameters": [
+          {
+            "name": "return_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 6,
+              "maxLength": 32,
+              "pattern": "^[A-Za-z0-9-]+$",
+              "description": "Return code on the QR label",
+              "title": "Return Code"
+            },
+            "description": "Return code on the QR label"
+          },
+          {
+            "name": "X-Customer-Email",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 254,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+              "title": "X-Customer-Email"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The label PDF",
+            "content": {
+              "application/pdf": {}
             }
           },
           "404": {
@@ -2183,6 +2434,95 @@
         ],
         "title": "CreateStaffRequest"
       },
+      "CustomerLoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 6,
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "CustomerLoginRequest"
+      },
+      "CustomerOrderResponse": {
+        "properties": {
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "ordered_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ordered On"
+          },
+          "delivered_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered On"
+          },
+          "total_amount": {
+            "type": "string",
+            "title": "Total Amount"
+          },
+          "item_count": {
+            "type": "integer",
+            "title": "Item Count"
+          },
+          "returnable_count": {
+            "type": "integer",
+            "title": "Returnable Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_number",
+          "ordered_on",
+          "delivered_on",
+          "total_amount",
+          "item_count",
+          "returnable_count"
+        ],
+        "title": "CustomerOrderResponse",
+        "description": "One order; returnable_count items can still be returned (eligible and not returned yet)."
+      },
+      "CustomerProfileResponse": {
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "full_name",
+          "email"
+        ],
+        "title": "CustomerProfileResponse"
+      },
       "CustomerProofRequest": {
         "properties": {
           "email": {
@@ -2199,6 +2539,96 @@
         ],
         "title": "CustomerProofRequest",
         "description": "Sent with customer actions on an existing return, such as marking it shipped."
+      },
+      "CustomerReturnResponse": {
+        "properties": {
+          "return_code": {
+            "type": "string",
+            "title": "Return Code"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReturnStatus"
+          },
+          "item_count": {
+            "type": "integer",
+            "title": "Item Count"
+          },
+          "refund_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Total"
+          },
+          "refund_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefundStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "return_code",
+          "order_number",
+          "status",
+          "item_count",
+          "created_at"
+        ],
+        "title": "CustomerReturnResponse",
+        "description": "One return; refund_status is the least advanced refund among its items."
+      },
+      "CustomerTokenResponse": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "const": "bearer",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in",
+          "full_name",
+          "email"
+        ],
+        "title": "CustomerTokenResponse",
+        "description": "Issued to a customer; it works only on the /me routes."
       },
       "DashboardResponse": {
         "properties": {

@@ -1,8 +1,8 @@
 # ReturnRight API
 
-The ReturnRight API has 30 endpoints under `/api/v1`, for customers, warehouse agents, finance reviewers and operations managers. 30 are implemented; the rest are typed stubs that validate input and return `501` until their story lands.
+The ReturnRight API has 35 endpoints under `/api/v1`, for customers, warehouse agents, finance reviewers and operations managers. 35 are implemented; the rest are typed stubs that validate input and return `501` until their story lands.
 
-Generated from the FastAPI app on 2026-11-20 by `python src/api/scripts/generate_api_docs.py`. Do not edit by hand: change the code, then regenerate. The design behind it is in [api-plan.md](api-plan.md).
+Generated from the FastAPI app on 2026-11-30 by `python src/api/scripts/generate_api_docs.py`. Do not edit by hand: change the code, then regenerate. The design behind it is in [api-plan.md](api-plan.md).
 
 ## Basics
 
@@ -56,32 +56,37 @@ A `422` validation body looks like this:
 | 2 | GET | [`/api/v1/health/ready`](#op-get-api-v1-health-ready) | Readiness: PostgreSQL and the payment gateway answer | Public | Done |
 | 3 | POST | [`/api/v1/auth/login`](#op-post-api-v1-auth-login) | Sign in and receive a JWT | Public | Done |
 | 4 | GET | [`/api/v1/auth/me`](#op-get-api-v1-auth-me) | The signed-in user and role | Any staff role | Done |
-| 5 | POST | [`/api/v1/orders/lookup`](#op-post-api-v1-orders-lookup) | Find an order and explain which items can be returned | Customer (no login) | Done |
-| 6 | POST | [`/api/v1/returns`](#op-post-api-v1-returns) | Request a return for one or more items | Customer (no login) | Done |
-| 7 | POST | [`/api/v1/returns/{return_code}/photo`](#op-post-api-v1-returns-return-code-photo) | Upload a photo of one returned item (JPEG or PNG, stored locally) | Customer (no login) | Done |
-| 8 | GET | [`/api/v1/returns/{return_code}`](#op-get-api-v1-returns-return-code) | Return details | Customer (no login) | Done |
-| 9 | GET | [`/api/v1/returns/{return_code}/timeline`](#op-get-api-v1-returns-return-code-timeline) | Status timeline: Requested → … → Refunded or Rejected | Customer (no login) | Done |
-| 10 | GET | [`/api/v1/returns/{return_code}/label`](#op-get-api-v1-returns-return-code-label) | Mock return label with a QR code | Customer (no login) | Done |
-| 11 | POST | [`/api/v1/returns/{return_code}/ship`](#op-post-api-v1-returns-return-code-ship) | Customer confirms the parcel is shipped (Approved → In transit) | Customer (no login) | Done |
-| 12 | GET | [`/api/v1/warehouse/returns`](#op-get-api-v1-warehouse-returns) | Work queue of returns, filtered by status | Warehouse agent | Done |
-| 13 | GET | [`/api/v1/warehouse/returns/{return_code}`](#op-get-api-v1-warehouse-returns-return-code) | Find a return by its QR code (warehouse agents and finance reviewers) | Warehouse agent, finance reviewer | Done |
-| 14 | POST | [`/api/v1/warehouse/returns/{return_code}/receive`](#op-post-api-v1-warehouse-returns-return-code-receive) | Mark the parcel received (In transit → Received) | Warehouse agent | Done |
-| 15 | POST | [`/api/v1/warehouse/returns/{return_code}/inspection`](#op-post-api-v1-warehouse-returns-return-code-inspection) | Grade each item A, B or C and accept or reject it (Received → Inspected) | Warehouse agent | Done |
-| 16 | GET | [`/api/v1/finance/approvals`](#op-get-api-v1-finance-approvals) | Returns whose refund total is above the approval threshold | Finance reviewer | Done |
-| 17 | POST | [`/api/v1/finance/approvals/{return_code}/decision`](#op-post-api-v1-finance-approvals-return-code-decision) | Approve or reject a refund above the threshold | Finance reviewer | Done |
-| 18 | GET | [`/api/v1/finance/refunds`](#op-get-api-v1-finance-refunds) | Refunds by status | Finance reviewer | Done |
-| 19 | GET | [`/api/v1/finance/refunds/{refund_id}`](#op-get-api-v1-finance-refunds-refund-id) | One refund | Finance reviewer | Done |
-| 20 | POST | [`/api/v1/finance/refunds/{refund_id}/pay`](#op-post-api-v1-finance-refunds-refund-id-pay) | Pay an approved refund, or retry a failed one, through the gateway (idempotent) | Finance reviewer | Done |
-| 21 | GET | [`/api/v1/finance/ledger`](#op-get-api-v1-finance-ledger) | Ledger of gateway refunds and store credit | Finance reviewer | Done |
-| 22 | GET | [`/api/v1/dashboard`](#op-get-api-v1-dashboard) | All dashboard metrics in one call | Operations manager | Done |
-| 23 | GET | [`/api/v1/dashboard/return-rates`](#op-get-api-v1-dashboard-return-rates) | Return rate by category | Operations manager | Done |
-| 24 | GET | [`/api/v1/dashboard/top-reasons`](#op-get-api-v1-dashboard-top-reasons) | Top return reasons | Operations manager | Done |
-| 25 | GET | [`/api/v1/dashboard/flagged-customers`](#op-get-api-v1-dashboard-flagged-customers) | Customers with more than 3 returns in 30 days | Operations manager | Done |
-| 26 | GET | [`/api/v1/audit`](#op-get-api-v1-audit) | Audit log, newest first | Operations manager | Done |
-| 27 | GET | [`/api/v1/audit/returns/{return_code}`](#op-get-api-v1-audit-returns-return-code) | Everything recorded for one return, oldest first | Operations manager | Done |
-| 28 | GET | [`/api/v1/staff`](#op-get-api-v1-staff) | Every staff account | Operations manager | Done |
-| 29 | POST | [`/api/v1/staff`](#op-post-api-v1-staff) | Add a staff account with a temporary password | Operations manager | Done |
-| 30 | PATCH | [`/api/v1/staff/{staff_id}`](#op-patch-api-v1-staff-staff-id) | Switch a staff account off or on | Operations manager | Done |
+| 5 | POST | [`/api/v1/auth/customer/login`](#op-post-api-v1-auth-customer-login) | Customer sign-in with the order email; the token works on the /me routes only | Public | Done |
+| 6 | POST | [`/api/v1/orders/lookup`](#op-post-api-v1-orders-lookup) | Find an order and explain which items can be returned | Customer (no login) | Done |
+| 7 | POST | [`/api/v1/returns`](#op-post-api-v1-returns) | Request a return for one or more items | Customer (no login) | Done |
+| 8 | POST | [`/api/v1/returns/{return_code}/photo`](#op-post-api-v1-returns-return-code-photo) | Upload a photo of one returned item (JPEG or PNG, stored locally) | Customer (no login) | Done |
+| 9 | GET | [`/api/v1/returns/{return_code}`](#op-get-api-v1-returns-return-code) | Return details | Customer (no login) | Done |
+| 10 | GET | [`/api/v1/returns/{return_code}/timeline`](#op-get-api-v1-returns-return-code-timeline) | Status timeline: Requested → … → Refunded or Rejected | Customer (no login) | Done |
+| 11 | GET | [`/api/v1/returns/{return_code}/label`](#op-get-api-v1-returns-return-code-label) | Mock return label with a QR code | Customer (no login) | Done |
+| 12 | GET | [`/api/v1/returns/{return_code}/label.pdf`](#op-get-api-v1-returns-return-code-label.pdf) | The return label as a printable PDF (A6) | Customer (no login) | Done |
+| 13 | POST | [`/api/v1/returns/{return_code}/ship`](#op-post-api-v1-returns-return-code-ship) | Customer confirms the parcel is shipped (Approved → In transit) | Customer (no login) | Done |
+| 14 | GET | [`/api/v1/me`](#op-get-api-v1-me) | The signed-in customer | Signed-in customer | Done |
+| 15 | GET | [`/api/v1/me/orders`](#op-get-api-v1-me-orders) | My orders, newest first, with how many items can still be returned | Signed-in customer | Done |
+| 16 | GET | [`/api/v1/me/returns`](#op-get-api-v1-me-returns) | My returns, newest first, with status and refund status | Signed-in customer | Done |
+| 17 | GET | [`/api/v1/warehouse/returns`](#op-get-api-v1-warehouse-returns) | Work queue of returns, filtered by status | Warehouse agent | Done |
+| 18 | GET | [`/api/v1/warehouse/returns/{return_code}`](#op-get-api-v1-warehouse-returns-return-code) | Find a return by its QR code (warehouse agents and finance reviewers) | Warehouse agent, finance reviewer | Done |
+| 19 | POST | [`/api/v1/warehouse/returns/{return_code}/receive`](#op-post-api-v1-warehouse-returns-return-code-receive) | Mark the parcel received (In transit → Received) | Warehouse agent | Done |
+| 20 | POST | [`/api/v1/warehouse/returns/{return_code}/inspection`](#op-post-api-v1-warehouse-returns-return-code-inspection) | Grade each item A, B or C and accept or reject it (Received → Inspected) | Warehouse agent | Done |
+| 21 | GET | [`/api/v1/finance/approvals`](#op-get-api-v1-finance-approvals) | Returns whose refund total is above the approval threshold | Finance reviewer | Done |
+| 22 | POST | [`/api/v1/finance/approvals/{return_code}/decision`](#op-post-api-v1-finance-approvals-return-code-decision) | Approve or reject a refund above the threshold | Finance reviewer | Done |
+| 23 | GET | [`/api/v1/finance/refunds`](#op-get-api-v1-finance-refunds) | Refunds by status | Finance reviewer | Done |
+| 24 | GET | [`/api/v1/finance/refunds/{refund_id}`](#op-get-api-v1-finance-refunds-refund-id) | One refund | Finance reviewer | Done |
+| 25 | POST | [`/api/v1/finance/refunds/{refund_id}/pay`](#op-post-api-v1-finance-refunds-refund-id-pay) | Pay an approved refund, or retry a failed one, through the gateway (idempotent) | Finance reviewer | Done |
+| 26 | GET | [`/api/v1/finance/ledger`](#op-get-api-v1-finance-ledger) | Ledger of gateway refunds and store credit | Finance reviewer | Done |
+| 27 | GET | [`/api/v1/dashboard`](#op-get-api-v1-dashboard) | All dashboard metrics in one call | Operations manager | Done |
+| 28 | GET | [`/api/v1/dashboard/return-rates`](#op-get-api-v1-dashboard-return-rates) | Return rate by category | Operations manager | Done |
+| 29 | GET | [`/api/v1/dashboard/top-reasons`](#op-get-api-v1-dashboard-top-reasons) | Top return reasons | Operations manager | Done |
+| 30 | GET | [`/api/v1/dashboard/flagged-customers`](#op-get-api-v1-dashboard-flagged-customers) | Customers with more than 3 returns in 30 days | Operations manager | Done |
+| 31 | GET | [`/api/v1/audit`](#op-get-api-v1-audit) | Audit log, newest first | Operations manager | Done |
+| 32 | GET | [`/api/v1/audit/returns/{return_code}`](#op-get-api-v1-audit-returns-return-code) | Everything recorded for one return, oldest first | Operations manager | Done |
+| 33 | GET | [`/api/v1/staff`](#op-get-api-v1-staff) | Every staff account | Operations manager | Done |
+| 34 | POST | [`/api/v1/staff`](#op-post-api-v1-staff) | Add a staff account with a temporary password | Operations manager | Done |
+| 35 | PATCH | [`/api/v1/staff/{staff_id}`](#op-patch-api-v1-staff-staff-id) | Switch a staff account off or on | Operations manager | Done |
 
 ## Health
 
@@ -181,6 +186,41 @@ Example response:
   "user_id": 1,
   "username": "warehouse1",
   "role": "warehouse_agent"
+}
+```
+
+<a id="op-post-api-v1-auth-customer-login"></a>
+### `POST /api/v1/auth/customer/login`
+
+Customer sign-in with the order email; the token works on the /me routes only
+
+**Access:** Public · **Status:** Implemented
+
+**Request body:** [`CustomerLoginRequest`](#model-customerloginrequest)
+
+```json
+{
+  "email": "asha.verma@example.com",
+  "password": "demo-password"
+}
+```
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| 200 | Success | [`CustomerTokenResponse`](#model-customertokenresponse) |
+| 401 | Wrong email or password | [`ErrorResponse`](#model-errorresponse) |
+| 422 | Validation Error | [`HTTPValidationError`](#model-httpvalidationerror) |
+| 429 | Too many wrong passwords for this email | [`ErrorResponse`](#model-errorresponse) |
+
+Example response:
+
+```json
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "token_type": "bearer",
+  "expires_in": 3600,
+  "full_name": "string",
+  "email": "asha.verma@example.com"
 }
 ```
 
@@ -446,6 +486,25 @@ Example response:
 }
 ```
 
+<a id="op-get-api-v1-returns-return-code-label.pdf"></a>
+### `GET /api/v1/returns/{return_code}/label.pdf`
+
+The return label as a printable PDF (A6)
+
+**Access:** Customer (no login) · **Status:** Implemented
+
+| Parameter | In | Type | Required | Rules |
+| --- | --- | --- | --- | --- |
+| `return_code` | path | string | yes | Return code on the QR label; min length 6, max length 32, pattern `^[A-Za-z0-9-]+$` |
+| `X-Customer-Email` | header | string | yes | max length 254, pattern `^[^@\s]+@[^@\s]+\.[^@\s]+$` |
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| 200 | Success | `{"detail": string}` |
+| 404 | No return matches this code and email | [`ErrorResponse`](#model-errorresponse) |
+| 409 | Return rejected | [`ErrorResponse`](#model-errorresponse) |
+| 422 | Validation Error | [`HTTPValidationError`](#model-httpvalidationerror) |
+
 <a id="op-post-api-v1-returns-return-code-ship"></a>
 ### `POST /api/v1/returns/{return_code}/ship`
 
@@ -507,6 +566,87 @@ Example response:
   "customer_name": "string",
   "customer_flagged": false
 }
+```
+
+## Customer: account
+
+<a id="op-get-api-v1-me"></a>
+### `GET /api/v1/me`
+
+The signed-in customer
+
+**Access:** Signed-in customer · **Status:** Implemented
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| 200 | Success | [`CustomerProfileResponse`](#model-customerprofileresponse) |
+| 401 | No or invalid bearer token | `{"detail": string}` |
+| 403 | Signed in with another role | `{"detail": string}` |
+
+Example response:
+
+```json
+{
+  "full_name": "string",
+  "email": "asha.verma@example.com"
+}
+```
+
+<a id="op-get-api-v1-me-orders"></a>
+### `GET /api/v1/me/orders`
+
+My orders, newest first, with how many items can still be returned
+
+**Access:** Signed-in customer · **Status:** Implemented
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| 200 | Success | list[[`CustomerOrderResponse`](#model-customerorderresponse)] |
+| 401 | No or invalid bearer token | `{"detail": string}` |
+| 403 | Signed in with another role | `{"detail": string}` |
+
+Example response:
+
+```json
+[
+  {
+    "order_number": "ORD-104233",
+    "ordered_on": "2026-11-20",
+    "delivered_on": "2026-11-20",
+    "total_amount": "string",
+    "item_count": 1,
+    "returnable_count": 1
+  }
+]
+```
+
+<a id="op-get-api-v1-me-returns"></a>
+### `GET /api/v1/me/returns`
+
+My returns, newest first, with status and refund status
+
+**Access:** Signed-in customer · **Status:** Implemented
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| 200 | Success | list[[`CustomerReturnResponse`](#model-customerreturnresponse)] |
+| 401 | No or invalid bearer token | `{"detail": string}` |
+| 403 | Signed in with another role | `{"detail": string}` |
+
+Example response:
+
+```json
+[
+  {
+    "return_code": "RR-7K2P9QX4",
+    "order_number": "ORD-104233",
+    "status": "requested",
+    "item_count": 1,
+    "refund_total": "2998.00",
+    "refund_status": "pending_approval",
+    "created_at": "2026-11-20T10:30:00Z"
+  }
+]
 ```
 
 ## Warehouse
@@ -1387,6 +1527,38 @@ Unknown fields are rejected.
 | `role` | [`Role`](#model-role) | yes |  |
 | `password` | string | yes | min length 10, max length 72 |
 
+<a id="model-customerloginrequest"></a>
+### `CustomerLoginRequest`
+
+Unknown fields are rejected.
+
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `email` | string | yes | max length 254, pattern `^[^@\s]+@[^@\s]+\.[^@\s]+$` |
+| `password` | string | yes | min length 6, max length 128 |
+
+<a id="model-customerorderresponse"></a>
+### `CustomerOrderResponse`
+
+One order; returnable_count items can still be returned (eligible and not returned yet).
+
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `order_number` | string | yes |  |
+| `ordered_on` | date | yes |  |
+| `delivered_on` | date \| null | yes |  |
+| `total_amount` | string | yes |  |
+| `item_count` | integer | yes |  |
+| `returnable_count` | integer | yes |  |
+
+<a id="model-customerprofileresponse"></a>
+### `CustomerProfileResponse`
+
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `full_name` | string | yes |  |
+| `email` | string | yes |  |
+
 <a id="model-customerproofrequest"></a>
 ### `CustomerProofRequest`
 
@@ -1397,6 +1569,34 @@ Unknown fields are rejected.
 | Field | Type | Required | Rules |
 | --- | --- | --- | --- |
 | `email` | string | yes | max length 254, pattern `^[^@\s]+@[^@\s]+\.[^@\s]+$` |
+
+<a id="model-customerreturnresponse"></a>
+### `CustomerReturnResponse`
+
+One return; refund_status is the least advanced refund among its items.
+
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `return_code` | string | yes |  |
+| `order_number` | string | yes |  |
+| `status` | [`ReturnStatus`](#model-returnstatus) | yes |  |
+| `item_count` | integer | yes |  |
+| `refund_total` | decimal (string) \| null | no |  |
+| `refund_status` | [`RefundStatus`](#model-refundstatus) \| null | no |  |
+| `created_at` | datetime | yes |  |
+
+<a id="model-customertokenresponse"></a>
+### `CustomerTokenResponse`
+
+Issued to a customer; it works only on the /me routes.
+
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `access_token` | string | yes |  |
+| `token_type` | `"bearer"` | no | default `"bearer"` |
+| `expires_in` | integer | yes |  |
+| `full_name` | string | yes |  |
+| `email` | string | yes |  |
 
 <a id="model-dashboardresponse"></a>
 ### `DashboardResponse`
