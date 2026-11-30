@@ -507,6 +507,27 @@ def test_label_has_a_qr_code_and_the_warehouse_address(client, world):
     assert "Pithampur" in label["ship_to"]
 
 
+def test_label_pdf_downloads_for_the_owner_and_is_hidden_from_other_emails(client, world):
+    customer = world.customer()
+    order = world.order(customer, 5, ("Apparel", "1500.00", 1))
+    code = create_return(client, order, customer.email, world.order_item_ids(order)).json()[
+        "return_code"
+    ]
+
+    own = client.get(
+        f"/api/v1/returns/{code}/label.pdf", headers={"X-Customer-Email": customer.email}
+    )
+    other = client.get(
+        f"/api/v1/returns/{code}/label.pdf", headers={"X-Customer-Email": "x@example.com"}
+    )
+
+    assert own.status_code == 200
+    assert own.headers["content-type"] == "application/pdf"
+    assert f'filename="return-label-{code}.pdf"' in own.headers["content-disposition"]
+    assert own.content.startswith(b"%PDF-")
+    assert other.status_code == 404
+
+
 def test_photo_upload_accepts_png_serves_it_and_refuses_other_files(client, world):
     customer = world.customer()
     order = world.order(customer, 5, ("Apparel", "1500.00", 1))

@@ -1,10 +1,10 @@
 """Customer returns: create a return, upload a photo per item (multipart), get the label and QR
-code, view the status timeline, mark it shipped.
+code (also as a PDF), view the status timeline, mark it shipped.
 """
 
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, UploadFile, status
+from fastapi import APIRouter, File, Form, Response, UploadFile, status
 
 from returnright.api.deps import CustomerEmail, ReturnCode, ReturnServiceDep
 from returnright.dtos.base import EMAIL_PATTERN
@@ -98,6 +98,28 @@ def get_label(
     return_code: ReturnCode, email: CustomerEmail, service: ReturnServiceDep
 ) -> ReturnLabelResponse:
     return service.label(return_code, email)
+
+
+@router.get(
+    "/{return_code}/label.pdf",
+    response_class=Response,
+    summary="The return label as a printable PDF (A6)",
+    responses={
+        200: {"content": {"application/pdf": {}}, "description": "The label PDF"},
+        **NOT_FOUND,
+        409: {"model": ErrorResponse, "description": "Return rejected"},
+    },
+)
+def get_label_pdf(
+    return_code: ReturnCode, email: CustomerEmail, service: ReturnServiceDep
+) -> Response:
+    pdf = service.label_pdf(return_code, email)
+    filename = f"return-label-{return_code.upper()}.pdf"
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.post(

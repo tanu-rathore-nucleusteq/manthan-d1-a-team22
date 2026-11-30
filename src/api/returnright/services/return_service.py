@@ -36,7 +36,7 @@ from returnright.repositories.customer_repository import CustomerRepository
 from returnright.repositories.order_repository import OrderRepository
 from returnright.repositories.return_repository import ReturnRepository
 from returnright.services.audit_service import AuditTrail, ReturnTransitions
-from returnright.services.label_service import qr_svg
+from returnright.services.label_service import label_pdf, qr_svg
 from returnright.services.order_service import decide_items
 from returnright.services.storage_service import PhotoStorage
 from returnright.utils.clock import Clock
@@ -173,14 +173,19 @@ class ReturnService:
         return to_status_events(self._audits.status_history(return_request.return_id))
 
     def label(self, code: str, email: str) -> ReturnLabelResponse:
-        return_request = self._owned(code, email)
-        if return_request.status == ReturnStatus.REJECTED:
-            raise LabelUnavailableError()
+        return_request = self._labelled(code, email)
         return ReturnLabelResponse(
             return_code=return_request.return_code,
             qr_svg=qr_svg(return_request.return_code),
             ship_to=self._settings.warehouse_address,
         )
+
+    def label_pdf(self, code: str, email: str) -> bytes:
+        return_request = self._labelled(code, email)
+        items = [
+            f"{item.order_item.product.name} x {item.quantity}" for item in return_request.items
+        ]
+        return label_pdf(return_request.return_code, self._settings.warehouse_address, items)
 
     # --- customer actions --------------------------------------------------------------------
 
@@ -234,6 +239,13 @@ class ReturnService:
         return_request = self._returns.get_by_code(code, for_update=for_update)
         if return_request is None or return_request.customer.email.lower() != email.lower():
             raise ReturnNotFoundError()
+        return return_request
+
+    def _labelled(self, code: str, email: str) -> ReturnRequest:
+        """The return, if this email owns it and it can still be shipped with a label."""
+        return_request = self._owned(code, email)
+        if return_request.status == ReturnStatus.REJECTED:
+            raise LabelUnavailableError()
         return return_request
 
     def _detail(self, return_request: ReturnRequest) -> ReturnDetailResponse:
