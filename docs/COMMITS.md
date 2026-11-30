@@ -1,10 +1,13 @@
 # Commit Log
 
-All commits on branch `feature/accounts-label-pdf-observability`, newest first (132 total).
+All commits on branch `feature/accounts-label-pdf-observability`, newest first (135 total).
 Regenerated automatically by `.githooks/post-commit`. Do not edit by hand.
 
 | # | Commit | Date | Author | Message |
 |---|--------|------|--------|---------|
+| 135 | `2c64947` | 2026-11-30 18:25 | Akash Ping | test: open the side menu on a phone before using the Ledger link |
+| 134 | `980af39` | 2026-11-30 18:25 | Akash Ping | fix: hide the closed phone menu from keyboard focus |
+| 133 | `3acb84e` | 2026-11-30 18:08 | Akash Ping | docs: refresh the commit log |
 | 132 | `1b5ab6a` | 2026-11-30 18:08 | Akash Ping | docs: record that signed-in customers use only their own orders |
 | 131 | `fa93c01` | 2026-11-30 18:08 | Akash Ping | feat: use the account email on the return and tracking forms |
 | 130 | `e25ad05` | 2026-11-30 18:08 | Akash Ping | feat: refuse another customer's order or return when signed in |
