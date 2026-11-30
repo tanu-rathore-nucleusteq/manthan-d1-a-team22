@@ -9,6 +9,13 @@ async function signIn(page: Page, username: 'warehouse' | 'finance' | 'manager')
   await expect(page).not.toHaveURL(/\/login$/)
 }
 
+/** Opens a page from the side menu. On a phone the menu is closed, so open it first. */
+async function openFromMenu(page: Page, name: string) {
+  const menu = page.getByRole('button', { name: 'Open menu' })
+  if (await menu.isVisible()) await menu.click()
+  await page.getByRole('link', { name }).click()
+}
+
 test('wrong password is refused', async ({ page }) => {
   await page.goto('/login')
   await page.getByLabel('Username').fill('finance')
@@ -51,7 +58,7 @@ test('finance approves a refund once; it lands in the ledger', async ({ page }) 
   await expect(page.getByText('Refund for RET-24056 approved and paid')).toBeVisible()
   await expect(page.getByRole('link', { name: 'RET-24056' })).toHaveCount(0)
 
-  await page.getByRole('link', { name: 'Ledger' }).click()
+  await openFromMenu(page, 'Ledger')
   await expect(page.getByRole('cell', { name: '₹14,999' })).toBeVisible()
 })
 
