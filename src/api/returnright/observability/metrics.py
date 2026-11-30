@@ -23,6 +23,18 @@ GATEWAY_REQUEST_SECONDS = Histogram(
 )
 RETURNS_CREATED = Counter("returnright_returns_created", "Returns created by customers.")
 
+REFUND_RESULTS = ("paid", "failed", "declined", "already_paid")
+GATEWAY_OUTCOMES = ("ok", "error", "timeout", "unreachable")
+
+# Every series exists at 0 from start-up. Otherwise a series first appears already counting
+# (say failed=6 when six refunds failed between two scrapes), and increase() and rate() miss it,
+# so the alerts would stay quiet during a real outage.
+for _result in REFUND_RESULTS:
+    for _method in RefundMethod:
+        REFUNDS.labels(result=_result, method=_method.value)
+for _outcome in GATEWAY_OUTCOMES:
+    GATEWAY_REQUEST_SECONDS.labels(outcome=_outcome)
+
 
 def record_refund(result: str, method: RefundMethod) -> None:
     REFUNDS.labels(result=result, method=method.value).inc()

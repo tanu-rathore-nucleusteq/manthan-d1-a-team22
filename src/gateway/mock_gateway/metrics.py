@@ -9,6 +9,9 @@ Payment results: `succeeded` (paid now), `replayed` (a repeated key got the firs
 from prometheus_client import Counter, Histogram
 
 PAYMENTS = Counter("gateway_payments", "Payment requests by result.", ["result"])
+# Every result exists at 0 from start-up, so the first outage after a restart shows in rate().
+for _result in ("succeeded", "replayed", "outage", "bank_error", "key_reused"):
+    PAYMENTS.labels(result=_result)
 IDEMPOTENT_REPLAYS = Counter(
     "gateway_idempotent_replays", "Repeated idempotency keys answered with the first payment."
 )

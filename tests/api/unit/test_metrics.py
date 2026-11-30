@@ -93,3 +93,20 @@ def test_gateway_counts_payments_and_replays_on_its_metrics_endpoint():
     assert 'gateway_payments_total{result="succeeded"}' in body
     assert 'gateway_payments_total{result="replayed"}' in body
     assert "gateway_idempotent_replays_total" in body
+
+
+@pytest.mark.parametrize("result", ["paid", "failed", "declined", "already_paid"])
+@pytest.mark.parametrize("method", ["original_payment", "store_credit"])
+def test_every_refund_series_exists_at_start_up_so_the_first_failure_is_seen(result, method):
+    labels = {"result": result, "method": method}
+
+    assert REGISTRY.get_sample_value("returnright_refunds_total", labels) is not None
+
+
+@pytest.mark.parametrize("outcome", ["ok", "error", "timeout", "unreachable"])
+def test_every_gateway_outcome_exists_at_start_up(outcome):
+    labels = {"outcome": outcome}
+
+    assert (
+        REGISTRY.get_sample_value("returnright_gateway_request_seconds_count", labels) is not None
+    )
